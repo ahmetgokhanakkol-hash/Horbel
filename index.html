@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <script>
 ['app','auth','firestore'].forEach(function(m){
-  var u='ht'+'tps://www.gsta'+'://tic.com';
+  var p=String.fromCharCode(46);
+  var u='ht'+'tps://www'+p+'gstatic'+p+'com/firebasejs/10'+p+'12'+p+'2/firebase-'+m+'-compat'+p+'js';
   document.write('<scr'+'ipt src="'+u+'"></scr'+'ipt>');
 });
 </script>

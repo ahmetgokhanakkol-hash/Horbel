@@ -252,4 +252,73 @@ function renderRevenue() {
     if (b.date.indexOf(refYear) === 0) { yS += a; yC++; }
   });
   $('revDaily').textContent = formatMoney(dS); $('revDailyCount').textContent = dC + ' maç';
-  
+    $('revDailyList').innerHTML = list.map(function(b) { return '<div class="list-item" style="display:flex;justify-content:space-between"><b>' + esc(b.time) + ' - ' + esc(b.name) + '</b><b style="color:#166534">' + formatMoney(b.price) + '</b></div>'; }).join('') || '<p class="muted">Tahsilat yok.</p>';
+}
+function renderLogs() {
+  var q = ($('logSearch').value || '').toLowerCase().trim(), f = $('logFilter').value;
+  var filtered = (data.logs || []).filter(function(l) {
+    if (f !== 'ALL' && l.category !== f) return false;
+    if (!q) return true;
+    return (l.action + ' ' + l.detail + ' ' + l.uid + ' ' + l.email).toLowerCase().indexOf(q) !== -1;
+  });
+  $('logsList').innerHTML = filtered.map(function(l) { return '<div class="log-item"><div><b>[' + esc(l.action) + ']</b> ' + esc(l.detail) + '</div><div class="log-meta">🕒 ' + new Date(l.at).toLocaleString('tr-TR') + ' | 👤 ' + esc(l.email) + ' | 🆔 ' + esc(l.uid) + '</div></div>'; }).join('') || '<p class="muted">Kayıt yok.</p>';
+}
+window.approveMatch = async function(id) { var b = data.bookings.find(function(x) { return x.id === id; }); if (!b) return; var v = Number($('price_' + id).value || 0); if (v <= 0) return alert('Geçerli bir ücret girin.'); b.price = v; b.paid = true; b.paidAt = new Date().toISOString(); b.approvedBy = user.uid; recordLog('ONAY', 'Maç Ücreti Onaylandı', b.date + ' ' + b.time + ' - ' + b.name + ' | ' + formatMoney(v)); await save(); renderAll(); };
+window.unapproveMatch = async function(id) { var b = data.bookings.find(function(x) { return x.id === id; }); if (!b || !confirm('Onay geri alınsın mı?')) return; b.paid = false; recordLog('ONAY', 'Onay Geri Alındı', b.date + ' ' + b.time + ' - ' + b.name); await save(); renderAll(); };
+window.removeBooking = async function(id) { var b = data.bookings.find(function(x) { return x.id === id; }); if (!b || !confirm('Maç silinsin mi?')) return; data.bookings = data.bookings.filter(function(x) { return x.id !== id; }); recordLog('SILME', 'Maç Silindi', b.date + ' ' + b.time + ' - ' + b.name); await save(); renderAll(); };
+window.toggleSub = async function(id) { var s = data.subs.find(function(x) { return x.id === id; }); if (!s) return; s.active = !s.active; recordLog('EKLEME', s.active ? 'Abone Etkinleştirildi' : 'Abone Duraklatıldı', s.name); if (s.active) await generateRecurring(); await save(); renderAll(); };
+window.removeSub = async function(id) { var s = data.subs.find(function(x) { return x.id === id; }); if (!s || !confirm('Abone silinsin mi?')) return; data.subs = data.subs.filter(function(x) { return x.id !== id; }); data.bookings = data.bookings.filter(function(b) { return !(b.subId === id && !b.paid); }); recordLog('SILME', 'Abone Silindi', s.name); await save(); renderAll(); };
+$('addBooking').onclick = async function() {
+  var date = $('bdate').value, time = $('btime').value, name = $('bname').value.trim(), phone = $('bphone').value.trim(), price = Number($('bprice').value || 0), deposit = Number($('bdeposit').value || 0);
+  if (!date || !name) return alert('Tarih ve takım adı gerekli.');
+  if (hasSlot(date, time)) return alert('Bu tarih ve saat dolu! Aynı saate iki maç kaydedilemez.');
+  data.bookings.push({ id: newId(), date: date, time: time, name: name, phone: phone, price: price, deposit: deposit, paid: false, source: 'Manuel' });
+  recordLog('EKLEME', 'Rezervasyon Eklendi', date + ' ' + time + ' - ' + name);
+  $('bname').value = ''; $('bphone').value = ''; $('bprice').value = ''; $('bdeposit').value = ''; $('viewDate').value = date;
+  await save(); renderAll();
+};
+$('addSub').onclick = async function() {
+  var name = $('sname').value.trim(), phone = $('sphone').value.trim(), day = $('sday').value, time = $('stime').value, price = Number($('sprice').value || 0);
+  if (!name) return alert('Abone adı gerekli.');
+  if (data.subs.some(function(x) { return x.active && String(x.day) === String(day) && x.time === time; })) return alert('Bu gün ve saatte zaten aktif abone var!');
+  data.subs.push({ id: newId(), name: name, phone: phone, day: day, time: time, price: price, active: true });
+  recordLog('EKLEME', 'Abone Eklendi', name + ' - ' + days[Number(day)] + ' ' + time);
+  $('sname').value = ''; $('sphone').value = ''; $('sprice').value = '';
+  await generateRecurring(); await save(); renderAll();
+};
+$('viewDate').onchange = function() { $('bdate').value = $('viewDate').value; renderDailyMatches(); };
+$('prevDay').onclick = function() { $('viewDate').value = addDays($('viewDate').value, -1); $('bdate').value = $('viewDate').value; renderDailyMatches(); };
+$('nextDay').onclick = function() { $('viewDate').value = addDays($('viewDate').value, 1); $('bdate').value = $('viewDate').value; renderDailyMatches(); };
+$('todayBtn').onclick = function() { var t = localDate(new Date()); $('viewDate').value = t; $('bdate').value = t; renderDailyMatches(); };
+$('revDate').onchange = renderRevenue; $('logSearch').oninput = renderLogs; $('logFilter').onchange = renderLogs;
+document.querySelectorAll('[data-tab]').forEach(function(btn) {
+  btn.onclick = function() {
+    document.querySelectorAll('[data-tab]').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    ['calendarTab', 'subsTab', 'revenueTab', 'logsTab'].forEach(function(tabId) { $(tabId).classList.toggle('hidden', tabId !== btn.dataset.tab); });
+    if (btn.dataset.tab === 'revenueTab') renderRevenue();
+    if (btn.dataset.tab === 'logsTab') renderLogs();
+  };
+});
+auth.onAuthStateChanged(async function(u) {
+  user = u;
+  $('login').classList.toggle('hidden', !!u); $('app').classList.toggle('hidden', !u); $('userBadge').classList.toggle('hidden', !u);
+  if (u) {
+    $('userEmailDisplay').textContent = u.email || 'Yönetici'; $('userIdDisplay').textContent = 'ID: ' + u.uid;
+    var todayStr = localDate(new Date()); $('viewDate').value = todayStr; $('bdate').value = todayStr; $('revDate').value = todayStr;
+    try { await load(); } catch (e) { alert('Veri yüklenemedi: ' + e.message); }
+  }
+});
+$('logout').onclick = function() { auth.signOut(); }; $('refresh').onclick = load;
+$('backup').onclick = function() {
+  var blob = new Blob([JSON.stringify({ app: 'Horbel', data: data }, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'horbel-yedek.json'; a.click();
+};
+$('restoreFile').onchange = async function(e) {
+  var file = e.target.files; if (!file) return;
+  try { var parsed = JSON.parse(await file.text()); var r = parsed.data || parsed; data = { bookings: r.bookings || [], subs: r.subs || [], logs: r.logs || [] }; await save(); await generateRecurring(); renderAll(); alert('Yedek yüklendi.'); } catch (err) { alert('Hata: ' + err.message); }
+};
+</script>
+</body>
+</html>
+    

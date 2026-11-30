@@ -11,7 +11,7 @@
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b2a">
-<link rel="manifest" href="./manifest.webmanifest">
+<link rel="manifest" href="./manifesot.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>Horbel - Saha Yönetim</title>
@@ -195,9 +195,9 @@ function recordLog(category, action, detail) {
   data.logs.unshift({ id: newId(), at: new Date().toISOString(), category: category, action: action, detail: detail, uid: user ? user.uid : '', email: user ? (user.email || '') : '' });
   if (data.logs.length > 500) data.logs = data.logs.slice(0, 500);
 }
-async function save() { await db.doc('owners/' + user.uid + '/app/data').set(data); }
+async function save() { await db.doc('sahalar/horbel/app/data').set(data); }
 async function load() {
-  var snap = await db.doc('owners/' + user.uid + '/app/data').get();
+  var snap = await db.doc('sahalar/horbel/app/data').get();
   if (snap.exists) {
     var l = snap.data();
     data = { bookings: Array.isArray(l.bookings) ? l.bookings : [], subs: Array.isArray(l.subs) ? l.subs : [], logs: Array.isArray(l.logs) ? l.logs : [] };

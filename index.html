@@ -262,6 +262,7 @@ function renderRevenue() {
     $('revDailyList').innerHTML = list.map(function(b) { return '<div class="list-item" style="display:flex;justify-content:space-between"><b>' + esc(b.time) + ' - ' + esc(b.name) + '</b><b style="color:#166534">' + formatMoney(b.price) + '</b></div>'; }).join('') || '<p class="muted">Tahsilat yok.</p>';
 }
 function renderLogs() {
+if(!$('logSearch'))return;
   var q = ($('logSearch').value || '').toLowerCase().trim(), f = $('logFilter').value;
   var filtered = (data.logs || []).filter(function(l) {
     if (f !== 'ALL' && l.category !== f) return false;

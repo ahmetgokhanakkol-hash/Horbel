@@ -290,7 +290,7 @@ $('viewDate').onchange = function() { $('bdate').value = $('viewDate').value; re
 $('prevDay').onclick = function() { $('viewDate').value = addDays($('viewDate').value, -1); $('bdate').value = $('viewDate').value; renderDailyMatches(); };
 $('nextDay').onclick = function() { $('viewDate').value = addDays($('viewDate').value, 1); $('bdate').value = $('viewDate').value; renderDailyMatches(); };
 $('todayBtn').onclick = function() { var t = localDate(new Date()); $('viewDate').value = t; $('bdate').value = t; renderDailyMatches(); };
-$('revDate').onchange = renderRevenue; $('logSearch').oninput = renderLogs; $('logFilter').onchange = renderLogs;
+if($('revDate'))$('revDate').onchange=renderRevenue;if($('logSearch'))$('logSearch').oninput=renderLogs;if($('logFilter'))$('logFilter').onchange=renderLogs;
 document.querySelectorAll('[data-tab]').forEach(function(btn) {
   btn.onclick = function() {
     document.querySelectorAll('[data-tab]').forEach(function(b) { b.classList.remove('active'); });

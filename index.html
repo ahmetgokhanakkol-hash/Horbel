@@ -4,14 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b2a">
-<meta name="horbel-version" content="2026-11-30-pro-yonetim-v3">
+<meta name="horbel-version" content="2026-11-30-v4-final">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Horbel">
-<meta name="description" content="Horbel halı saha rezervasyon, ciro, kapora ve işlem takip uygulaması">
 <title>Horbel - Saha Yönetim</title>
 <style>
 *{box-sizing:border-box}
@@ -23,7 +22,7 @@ h2{margin:0 0 10px 0;font-size:17px;color:#123b2a}
 main{max-width:850px;margin:auto;padding:12px}
 .card{background:white;padding:16px;border-radius:14px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
 input,select,button{font:inherit;padding:10px 12px;border:1px solid #ccd5ce;border-radius:9px;width:100%;margin:4px 0}
-button{background:#17643e;color:white;border:0;font-weight:600;cursor:pointer;transition:opacity 0.15s}
+button{background:#17643e;color:white;border:0;font-weight:600;cursor:pointer}
 button:active{opacity:0.8}
 button.secondary{background:#e6eee8;color:#173b28}
 button.danger{background:#b92b2b}
@@ -42,21 +41,20 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
 .date-nav input{margin:0;text-align:center;font-weight:700;color:#123b2a}
 .slot-summary{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;color:#374151}
 .slot-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
-.slot-pill{padding:8px 4px;border-radius:9px;text-align:center;font-size:13px;font-weight:700;border:1.5px solid #cbd5e1;background:#ffffff;color:#173b28;cursor:pointer;transition:transform 0.1s,box-shadow 0.15s;overflow:hidden}
-.slot-pill:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,0.08)}
+.slot-pill{padding:8px 4px;border-radius:9px;text-align:center;font-size:13px;font-weight:700;border:1.5px solid #cbd5e1;background:#ffffff;color:#173b28;cursor:pointer;overflow:hidden}
 .slot-pill .slot-sub{display:block;font-size:10px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
 .slot-pill.free{border-style:dashed;border-color:#94a3b8;color:#17643e;background:#f8faf9}
 .slot-pill.busy-sub{background:#dbeafe;border-color:#3b82f6;color:#1e3a8a}
 .slot-pill.busy-manual{background:#fef3c7;border-color:#f59e0b;color:#78350f}
 .slot-pill.busy-paid{background:#dcfce7;border-color:#22c55e;color:#14532d}
-.match-card{border-radius:10px;padding:12px;margin:8px 0;border-left:5px solid #ccc;background:#fafafa;border-top:1px solid #eee;border-right:1px solid #eee;border-bottom:1px solid #eee;transition:box-shadow 0.3s}
+.match-card{border-radius:10px;padding:12px;margin:8px 0;border-left:5px solid #ccc;background:#fafafa;border-top:1px solid #eee;border-right:1px solid #eee;border-bottom:1px solid #eee}
 .match-card.type-manual{border-left-color:#d97706;background:#fffbeb}
 .match-card.type-sub{border-left-color:#2563eb;background:#eff6ff}
 .match-card.status-paid{border-left-color:#16a34a;background:#f0fdf4}
 .match-card.highlight{box-shadow:0 0 0 3px #123b2a}
 .match-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap}
 .match-time{font-size:16px;font-weight:800;color:#111827}
-.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:0.3px}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;text-transform:uppercase}
 .badge-sub{background:#dbeafe;color:#1e40af}
 .badge-manual{background:#fef3c7;color:#92400e}
 .badge-paid{background:#dcfce7;color:#166534}
@@ -74,7 +72,6 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
 @media(max-width:540px){
   .grid,.grid-3{grid-template-columns:1fr}
   .tabs{grid-template-columns:1fr 1fr}
-  .slot-grid{grid-template-columns:repeat(4,1fr)}
 }
 </style>
 </head>
@@ -96,37 +93,37 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
     <h2>Yönetici Girişi</h2>
     <input id="email" type="email" placeholder="E-posta adresiniz">
     <input id="password" type="password" placeholder="Şifreniz">
-    <button id="loginBtn" type="button">Giriş Yap</button>
-    <p id="loginMsg" class="muted">Firebase hesabınızla giriş yapın.</p>
+    <button id="loginBtn" type="button" onclick="doLogin()">Giriş Yap</button>
+    <p id="loginMsg" class="muted" style="font-weight:600">Sistem hazır. Bilgilerinizi girip Giriş Yap'a basın.</p>
   </section>
 
   <section id="app" class="hidden">
     <div class="card" style="padding:12px">
       <div class="grid" style="grid-template-columns:1fr 1fr 1fr 1fr;gap:6px">
-        <button id="refresh" class="secondary sm" style="width:100%">Yenile</button>
-        <button id="backup" class="secondary sm" style="width:100%">Yedek Al</button>
+        <button id="refresh" type="button" class="secondary sm" style="width:100%">Yenile</button>
+        <button id="backup" type="button" class="secondary sm" style="width:100%">Yedek Al</button>
         <label class="secondary sm" style="display:flex;align-items:center;justify-content:center;border-radius:9px;margin:4px 0;cursor:pointer;font-weight:600;text-align:center">
           Yükle
           <input id="restoreFile" type="file" accept="application/json,.json" style="display:none">
         </label>
-        <button id="logout" class="danger sm" style="width:100%">Çıkış</button>
+        <button id="logout" type="button" class="danger sm" style="width:100%">Çıkış</button>
       </div>
 
       <div class="tabs">
-        <button data-tab="calendarTab" class="active">📅 Takvim & Maçlar</button>
-        <button data-tab="subsTab">🔄 Aboneler</button>
-        <button data-tab="revenueTab">💰 Ciro Raporu</button>
-        <button data-tab="logsTab">📋 İşlem Kayıtları</button>
+        <button type="button" data-tab="calendarTab" class="active">📅 Takvim & Maçlar</button>
+        <button type="button" data-tab="subsTab">🔄 Aboneler</button>
+        <button type="button" data-tab="revenueTab">💰 Ciro Raporu</button>
+        <button type="button" data-tab="logsTab">📋 İşlem Kayıtları</button>
       </div>
     </div>
 
     <section id="calendarTab" class="card">
       <h2>Günlük Saha Programı</h2>
       <div class="date-nav">
-        <button id="prevDay" class="secondary">◀</button>
+        <button id="prevDay" type="button" class="secondary">◀</button>
         <input id="viewDate" type="date">
-        <button id="nextDay" class="secondary">▶</button>
-        <button id="todayBtn" class="secondary">Bugün</button>
+        <button id="nextDay" type="button" class="secondary">▶</button>
+        <button id="todayBtn" type="button" class="secondary">Bugün</button>
       </div>
 
       <div class="slot-summary">
@@ -157,7 +154,7 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
       <div class="grid-3">
         <input id="bprice" type="number" min="0" step="10" placeholder="Toplam Ücret (₺)">
         <input id="bdeposit" type="number" min="0" step="10" placeholder="Alınan Kapora (₺)">
-        <button id="addBooking">Rezervasyonu Kaydet</button>
+        <button id="addBooking" type="button">Rezervasyonu Kaydet</button>
       </div>
     </section>
 
@@ -165,7 +162,7 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
       <h2>Haftalık Abone Ekle</h2>
       <div class="grid">
         <input id="sname" placeholder="Abone / Takım Adı">
-        <input id="sphone" type="tel" placeholder="Telefon (WhatsApp için - İsteğe bağlı)">
+        <input id="sphone" type="tel" placeholder="Telefon (WhatsApp için)">
       </div>
       <div class="grid-3">
         <select id="sday">
@@ -176,10 +173,13 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
         <select id="stime"></select>
         <input id="sprice" type="number" min="0" step="10" placeholder="Sabit Ücret (₺)">
       </div>
-      <button id="addSub">Aboneyi Kaydet (12 Hafta Planla)</button>
+      <button id="addSub" type="button">Aboneyi Kaydet (12 Hafta Planla)</button>
       <p class="muted">Aktif aboneler önümüzdeki 12 hafta için otomatik maç oluşturur. Aynı saatte başka kayıt varsa çakışma uyarısı verir ve o haftayı atlar.</p>
 
       <h2 style="margin-top:16px">Kayıtlı Aboneler (<span id="subCount">0</span>)</h2>
       <div id="subs" class="scroll-list"></div>
     </section>
 
+    <section id="revenueTab" class="card hidden">
+      <h2>Ciro Raporu (Onaylanan Maçlar)</h2>
+      <div style="margin-bottom:12px">

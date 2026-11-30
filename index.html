@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2a">
+<meta name="horbel-version" content="2026-11-30-pro-yonetim-v2">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Horbel">
+<meta name="description" content="Horbel halı saha rezervasyon, ciro, kapora ve işlem takip uygulaması">
+<title>Horbel - Saha Yönetim</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:15px system-ui,-apple-system,sans-serif;background:#f2f5f3;color:#17251d;padding-bottom:30px}
+header{background:#123b2a;color:white;padding:16px 18px;display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:22px}
+h2{margin:0 0 10px 0;font-size:17px;color:#123b2a}
+main{max-width:850px;margin:auto;padding:12px}
+.card{background:white;padding:16px;border-radius:14px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+input,select,button{font:inherit;padding:10px 12px;border:1px solid #ccd5ce;border-radius:9px;width:100%;margin:4px 0}
+button{background:#17643e;color:white;border:0;font-weight:600;cursor:pointer;transition:opacity 0.15s}
+button:active{opacity:0.8}
+button.secondary{background:#e6eee8;color:#173b28}
+button.danger{background:#b92b2b}
+button.warning{background:#d97706}
+button.whatsapp{background:#15803d;color:white}
+button.sm{padding:6px 10px;font-size:13px;width:auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.muted{color:#64736a;font-size:13px}
+.hidden{display:none!important}
+
+/* Sekmeler */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.tabs button{padding:9px 4px;font-size:13px;background:#e6eee8;color:#173b28}
+.tabs button.active{background:#123b2a;color:white}
+
+/* Tarih Seçici Bar */
+.date-nav{display:flex;align-items:center;gap:6px;background:#f7faf8;padding:8px;border-radius:10px;border:1px solid #dce5df;margin-bottom:12px}
+.date-nav button{width:auto;padding:8px 12px;margin:0}
+.date-nav input{margin:0;text-align:center;font-weight:700;color:#123b2a}
+
+/* Gelişmiş Boş/Dolu Saat Çizelgesi */
+.slot-summary{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;color:#374151}
+.slot-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.slot-pill{padding:8px 4px;border-radius:9px;text-align:center;font-size:13px;font-weight:700;border:1.5px solid #cbd5e1;background:#ffffff;color:#173b28;cursor:pointer;transition:transform 0.1s,box-shadow 0.15s;overflow:hidden}
+.slot-pill:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,0.08)}
+.slot-pill .slot-sub{display:block;font-size:10px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.slot-pill.free{border-style:dashed;border-color:#94a3b8;color:#17643e;background:#f8faf9}
+.slot-pill.busy-sub{background:#dbeafe;border-color:#3b82f6;color:#1e3a8a}
+.slot-pill.busy-manual{background:#fef3c7;border-color:#f59e0b;color:#78350f}
+.slot-pill.busy-paid{background:#dcfce7;border-color:#22c55e;color:#14532d}
+
+/* Maç Kartları ve Renk Ayrımı */
+.match-card{border-radius:10px;padding:12px;margin:8px 0;border-left:5px solid #ccc;background:#fafafa;border-top:1px solid #eee;border-right:1px solid #eee;border-bottom:1px solid #eee;transition:box-shadow 0.3s}
+.match-card.type-manual{border-left-color:#d97706;background:#fffbeb}
+.match-card.type-sub{border-left-color:#2563eb;background:#eff6ff}
+.match-card.status-paid{border-left-color:#16a34a;background:#f0fdf4}
+.match-card.highlight{box-shadow:0 0 0 3px #123b2a}
+
+.match-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap}
+.match-time{font-size:16px;font-weight:800;color:#111827}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:0.3px}
+.badge-sub{background:#dbeafe;color:#1e40af}
+.badge-manual{background:#fef3c7;color:#92400e}
+.badge-paid{background:#dcfce7;color:#166534}
+.badge-deposit{background:#f3e8ff;color:#6b21a8}
+
+.pay-box{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1}
+.pay-box input{width:110px;margin:0;padding:7px 9px;background:white}
+.actions-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+/* Kaydırılabilir Kompakt Listeler */
+.scroll-list{max-height:360px;overflow-y:auto;padding-right:4px;border-top:1px solid #e4e9e5}
+.list-item{border-bottom:1px solid #e4e9e5;padding:10px 4px}
+.log-item{font-size:13px;padding:8px 4px;border-bottom:1px solid #ecefec}
+.log-meta{font-size:11px;color:#526058;margin-top:3px;font-family:monospace}
+
+/* Ciro Kutuları */
+.stat-box{background:#f4f8f5;border:1px solid #d5e2da;border-radius:12px;padding:14px;text-align:center}
+.stat-label{font-size:12px;color:#526058;font-weight:600;text-transform:uppercase}
+.stat-val{font-size:20px;font-weight:800;color:#123b2a;margin-top:4px}
+
+@media(max-width:540px){
+  .grid,.grid-3{grid-template-columns:1fr}
+  .tabs{grid-template-columns:1fr 1fr}
+  .slot-grid{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⚽ Horbel</h1>
+    <div style="font-size:12px;opacity:0.85">Halı Saha Yönetim Sistemi</div>
+  </div>
+  <div id="userBadge" class="hidden" style="text-align:right;font-size:12px">
+    <div id="userEmailDisplay" style="font-weight:600"></div>
+    <div id="userIdDisplay" style="opacity:0.75;font-family:monospace"></div>
+  </div>
+</header>
+
+<main>
+  <!-- GİRİŞ EKRANI -->
+  <section id="login" class="card">
+    <h2>Yönetici Girişi</h2>
+    <input id="email" type="email" placeholder="E-posta adresiniz">
+    <input id="password" type="password" placeholder="Şifreniz">
+    <button id="loginBtn">Giriş Yap</button>
+    <p id="loginMsg" class="muted">Firebase hesabınızla giriş yapın.</p>
+  </section>
+
+  <!-- ANA UYGULAMA -->
+  <section id="app" class="hidden">
+    <!-- Üst Menü & Sekmeler -->
+    <div class="card" style="padding:12px">
+      <div class="grid" style="grid-template-columns:1fr 1fr 1fr 1fr;gap:6px">
+        <button id="refresh" class="secondary sm" style="width:100%">Yenile</button>
+        <button id="backup" class="secondary sm" style="width:100%">Yedek Al</button>
+        <label class="secondary sm" style="display:flex;align-items:center;justify-content:center;border-radius:9px;margin:4px 0;cursor:pointer;font-weight:600;text-align:center">
+          Yükle
+          <input id="restoreFile" type="file" accept="application/json,.json" style="display:none">
+        </label>
+        <button id="logout" class="danger sm" style="width:100%">Çıkış</button>
+      </div>
+
+      <div class="tabs">
+        <button data-tab="calendarTab" class="active">📅 Takvim & Maçlar</button>
+        <button data-tab="subsTab">🔄 Aboneler</button>
+        <button data-tab="revenueTab">💰 Ciro Raporu</button>
+        <button data-tab="logsTab">📋 İşlem Kayıtları</button>
+      </div>
+    </div>
+
+    <!-- 1. SEKME: TAKVİM & GÜNLÜK MAÇLAR -->
+    <section id="calendarTab" class="card">
+      <h2>Günlük Saha Programı</h2>
+      <div class="date-nav">
+        <button id="prevDay" class="secondary">◀</button>
+        <input id="viewDate" type="date">
+        <button id="nextDay" class="secondary">▶</button>
+        <button id="todayBtn" class="secondary">Bugün</button>
+      </div>
+
+      <!-- 2. ÖNERİ: BOŞ/DOLU SAAT ÇİZELGESİ -->
+      <div class="slot-summary">
+        <span><b>Saat Çizelgesi</b> (Boş saate dokun: Ekle / Dolu saate dokun: Gör)</span>
+        <span id="slotCounter" style="font-weight:700"></span>
+      </div>
+      <div id="slotOverview" class="slot-grid"></div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-bottom:10px">
+        <span><b style="color:#2563eb">■</b> Haftalık Abone</span>
+        <span><b style="color:#d97706">■</b> Normal Rezervasyon</span>
+        <span><b style="color:#16a34a">■</b> Ücreti Onaylandı</span>
+      </div>
+
+      <div id="dailyMatches"></div>
+
+      <hr style="border:0;border-top:1px solid #e4e9e5;margin:18px 0">
+
+      <h2 id="newBookingTitle">Seçili Tarihe Yeni Rezervasyon Ekle</h2>
+      <div class="grid">
+        <input id="bdate" type="date">
+        <select id="btime"></select>
+      </div>
+      <div class="grid">
+        <input id="bname" placeholder="Müşteri / Takım Adı">
+        <input id="bphone" type="tel" placeholder="Telefon (Örn: 05551234567)">
+      </div>
+      <div class="grid-3">
+        <input id="bprice" type="number" min="0" step="10" placeholder="Toplam Ücret (₺)">
+        <input id="bdeposit" type="number" min="0" step="10" placeholder="Alınan Kapora (₺)">
+        <button id="addBooking">Rezervasyonu Kaydet</button>
+      </div>
+    </section>
+
+    <!-- 2. SEKME: HAFTALIK ABONELER -->
+    <section id="subsTab" class="card hidden">
+      <h2>Haftalık Abone Ekle</h2>
+      <div class="grid">
+        <input id="sname" placeholder="Abone / Takım Adı">
+        <input id="sphone" type="tel" placeholder="Telefon (WhatsApp için - İsteğe bağlı)">
+      </div>
+      <div class="grid-3">
+        <select id="sday">
+          <option value="1">Pazartesi</option><option value="2">Salı</option><option value="3">Çarşamba</option>
+          <option value="4">Perşembe</option><option value="5">Cuma</option><option value="6">Cumartesi</option>
+          <option value="0">Pazar</option>
+        </select>
+        <select id="stime"></select>
+        <input id="sprice" type="number" min="0" step="10" placeholder="Sabit Ücret (₺)">
+      </div>

@@ -4,17 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b2a">
-<meta name="horbel-version" content="2026-11-30-v4-final">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Horbel">
 <title>Horbel - Saha Yönetim</title>
 <style>
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
 body{margin:0;font:15px system-ui,-apple-system,sans-serif;background:#f2f5f3;color:#17251d;padding-bottom:30px}
 header{background:#123b2a;color:white;padding:16px 18px;display:flex;justify-content:space-between;align-items:center}
 h1{margin:0;font-size:22px}
@@ -23,7 +18,6 @@ main{max-width:850px;margin:auto;padding:12px}
 .card{background:white;padding:16px;border-radius:14px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
 input,select,button{font:inherit;padding:10px 12px;border:1px solid #ccd5ce;border-radius:9px;width:100%;margin:4px 0}
 button{background:#17643e;color:white;border:0;font-weight:600;cursor:pointer}
-button:active{opacity:0.8}
 button.secondary{background:#e6eee8;color:#173b28}
 button.danger{background:#b92b2b}
 button.warning{background:#d97706}
@@ -42,7 +36,7 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
 .slot-summary{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;color:#374151}
 .slot-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
 .slot-pill{padding:8px 4px;border-radius:9px;text-align:center;font-size:13px;font-weight:700;border:1.5px solid #cbd5e1;background:#ffffff;color:#173b28;cursor:pointer;overflow:hidden}
-.slot-pill .slot-sub{display:block;font-size:10px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.slot-pill .slot-sub{display:block;font-size:10px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot-pill.free{border-style:dashed;border-color:#94a3b8;color:#17643e;background:#f8faf9}
 .slot-pill.busy-sub{background:#dbeafe;border-color:#3b82f6;color:#1e3a8a}
 .slot-pill.busy-manual{background:#fef3c7;border-color:#f59e0b;color:#78350f}
@@ -51,7 +45,6 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
 .match-card.type-manual{border-left-color:#d97706;background:#fffbeb}
 .match-card.type-sub{border-left-color:#2563eb;background:#eff6ff}
 .match-card.status-paid{border-left-color:#16a34a;background:#f0fdf4}
-.match-card.highlight{box-shadow:0 0 0 3px #123b2a}
 .match-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap}
 .match-time{font-size:16px;font-weight:800;color:#111827}
 .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;text-transform:uppercase}
@@ -69,10 +62,7 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
 .stat-box{background:#f4f8f5;border:1px solid #d5e2da;border-radius:12px;padding:14px;text-align:center}
 .stat-label{font-size:12px;color:#526058;font-weight:600;text-transform:uppercase}
 .stat-val{font-size:20px;font-weight:800;color:#123b2a;margin-top:4px}
-@media(max-width:540px){
-  .grid,.grid-3{grid-template-columns:1fr}
-  .tabs{grid-template-columns:1fr 1fr}
-}
+@media(max-width:540px){.grid,.grid-3{grid-template-columns:1fr}.tabs{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -93,8 +83,8 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
     <h2>Yönetici Girişi</h2>
     <input id="email" type="email" placeholder="E-posta adresiniz">
     <input id="password" type="password" placeholder="Şifreniz">
-    <button id="loginBtn" type="button" onclick="doLogin()">Giriş Yap</button>
-    <p id="loginMsg" class="muted" style="font-weight:600">Sistem hazır. Bilgilerinizi girip Giriş Yap'a basın.</p>
+    <button id="loginBtn" type="button">Giriş Yap</button>
+    <p id="loginMsg" class="muted" style="font-weight:700;color:#123b2a">Bekleniyor...</p>
   </section>
 
   <section id="app" class="hidden">
@@ -108,7 +98,6 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
         </label>
         <button id="logout" type="button" class="danger sm" style="width:100%">Çıkış</button>
       </div>
-
       <div class="tabs">
         <button type="button" data-tab="calendarTab" class="active">📅 Takvim & Maçlar</button>
         <button type="button" data-tab="subsTab">🔄 Aboneler</button>
@@ -125,23 +114,18 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
         <button id="nextDay" type="button" class="secondary">▶</button>
         <button id="todayBtn" type="button" class="secondary">Bugün</button>
       </div>
-
       <div class="slot-summary">
         <span><b>Saat Çizelgesi</b> (Boş: Ekle / Dolu: Gör)</span>
         <span id="slotCounter" style="font-weight:700"></span>
       </div>
       <div id="slotOverview" class="slot-grid"></div>
-
       <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-bottom:10px">
         <span><b style="color:#2563eb">■</b> Haftalık Abone</span>
         <span><b style="color:#d97706">■</b> Normal Rezervasyon</span>
         <span><b style="color:#16a34a">■</b> Ücreti Onaylandı</span>
       </div>
-
       <div id="dailyMatches"></div>
-
       <hr style="border:0;border-top:1px solid #e4e9e5;margin:18px 0">
-
       <h2 id="newBookingTitle">Seçili Tarihe Yeni Rezervasyon Ekle</h2>
       <div class="grid">
         <input id="bdate" type="date">
@@ -174,8 +158,7 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
         <input id="sprice" type="number" min="0" step="10" placeholder="Sabit Ücret (₺)">
       </div>
       <button id="addSub" type="button">Aboneyi Kaydet (12 Hafta Planla)</button>
-      <p class="muted">Aktif aboneler önümüzdeki 12 hafta için otomatik maç oluşturur. Aynı saatte başka kayıt varsa çakışma uyarısı verir ve o haftayı atlar.</p>
-
+      <p class="muted">Aktif aboneler önümüzdeki 12 hafta için otomatik maç oluşturur.</p>
       <h2 style="margin-top:16px">Kayıtlı Aboneler (<span id="subCount">0</span>)</h2>
       <div id="subs" class="scroll-list"></div>
     </section>
@@ -183,3 +166,16 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
     <section id="revenueTab" class="card hidden">
       <h2>Ciro Raporu (Onaylanan Maçlar)</h2>
       <div style="margin-bottom:12px">
+        <label class="muted">Rapor Referans Tarihi:</label>
+        <input id="revDate" type="date">
+      </div>
+      <div class="grid-3">
+        <div class="stat-box">
+          <div class="stat-label">Günlük Ciro</div>
+          <div id="revDaily" class="stat-val">0 ₺</div>
+          <div id="revDailyCount" class="muted">0 maç</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Aylık Ciro</div>
+          <div id="revMonthly" class="stat-val">0 ₺</div>
+          

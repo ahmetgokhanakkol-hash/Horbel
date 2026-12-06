@@ -324,63 +324,109 @@ async function addSaleDoc(s) {
 await salesCol.doc(s.id).set(s);
   }
 async function load() {
-var metaSnap = await metaRef.get();
+var leg = {};
+try {
 var legacySnap = await db.doc('sahalar/horbel/app/data').get();
-var leg = legacySnap.exists ? legacySnap.data() : {};
+if (legacySnap.exists) leg = legacySnap.data() || {};
+} catch (e) {
+console.warn('Eski veri okunamadi:', e);
+}
+var hasMeta = false;
+try {
+var metaSnap = await metaRef.get();
 if (metaSnap.exists) {
-var m = metaSnap.data();
+hasMeta = true;
+var m = metaSnap.data() || {};
 data.subs = Array.isArray(m.subs) ? m.subs : [];
 data.products = Array.isArray(m.products) ? m.products : [];
-} else {
+}
+} catch (e) {
+console.warn('Meta okunamadi:', e);
+}
+if (!hasMeta) {
 data.subs = Array.isArray(leg.subs) ? leg.subs : [];
 data.products = Array.isArray(leg.products) ? leg.products : [];
-await saveMeta();
+if (data.subs.length || data.products.length) {
+try { await saveMeta(); } catch (e) {}
 }
+}
+try {
 var bSnap = await bookingsCol.get();
 if (!bSnap.empty) {
 data.bookings = bSnap.docs.map(function(d) { return d.data(); });
 } else if (Array.isArray(leg.bookings) && leg.bookings.length) {
 data.bookings = leg.bookings.slice();
 for (var bi = 0; bi < data.bookings.length; bi++) {
-if (data.bookings[bi].id) await upsertBooking(data.bookings[bi]);
+if (data.bookings[bi].id) {
+try { await upsertBooking(data.bookings[bi]); } catch (e) {}
+}
 }
 } else {
 data.bookings = [];
 }
+} catch (e) {
+data.bookings = Array.isArray(leg.bookings) ? leg.bookings.slice() : [];
+console.warn('Rezervasyonlar okunamadi:', e);
+}
+try {
 var cSnap = await cancelledCol.get();
 if (!cSnap.empty) {
 data.cancelledSlots = cSnap.docs.map(function(d) { return d.data(); });
 } else if (Array.isArray(leg.cancelledSlots) && leg.cancelledSlots.length) {
 data.cancelledSlots = leg.cancelledSlots.slice();
 for (var ci = 0; ci < data.cancelledSlots.length; ci++) {
-if (data.cancelledSlots[ci].id) await addCancelledSlotDoc(data.cancelledSlots[ci]);
+if (data.cancelledSlots[ci].id) {
+try { await addCancelledSlotDoc(data.cancelledSlots[ci]); } catch (e) {}
+}
 }
 } else {
 data.cancelledSlots = [];
 }
-var sSnap = await salesCol.orderBy('at', 'desc').limit(2000).get();
+} catch (e) {
+data.cancelledSlots = Array.isArray(leg.cancelledSlots) ? leg.cancelledSlots.slice() : [];
+console.warn('Iptal saatleri okunamadi:', e);
+}
+try {
+var sSnap = await salesCol.get();
 if (!sSnap.empty) {
-data.buffetSales = sSnap.docs.map(function(d) { return d.data(); });
+data.buffetSales = sSnap.docs.map(function(d) { return d.data(); }).sort(function(a, b) {
+return String(b.at || '').localeCompare(String(a.at || ''));
+}).slice(0, 2000);
 } else if (Array.isArray(leg.buffetSales) && leg.buffetSales.length) {
 data.buffetSales = leg.buffetSales.slice();
 for (var si = 0; si < data.buffetSales.length; si++) {
-if (data.buffetSales[si].id) await addSaleDoc(data.buffetSales[si]);
+if (data.buffetSales[si].id) {
+try { await addSaleDoc(data.buffetSales[si]); } catch (e) {}
+}
 }
 } else {
 data.buffetSales = [];
 }
-var lSnap = await logsCol.orderBy('at', 'desc').limit(500).get();
+} catch (e) {
+data.buffetSales = Array.isArray(leg.buffetSales) ? leg.buffetSales.slice() : [];
+console.warn('Bufe satislar okunamadi:', e);
+}
+try {
+var lSnap = await logsCol.get();
 if (!lSnap.empty) {
-data.logs = lSnap.docs.map(function(d) { return d.data(); });
+data.logs = lSnap.docs.map(function(d) { return d.data(); }).sort(function(a, b) {
+return String(b.at || '').localeCompare(String(a.at || ''));
+}).slice(0, 500);
 } else if (Array.isArray(leg.logs) && leg.logs.length) {
 data.logs = leg.logs.slice(0, 500);
 for (var li = 0; li < data.logs.length; li++) {
-if (data.logs[li].id) await logsCol.doc(data.logs[li].id).set(data.logs[li]);
+if (data.logs[li].id) {
+try { await logsCol.doc(data.logs[li].id).set(data.logs[li]); } catch (e) {}
+}
 }
 } else {
 data.logs = [];
 }
-await generateRecurring();
+} catch (e) {
+data.logs = Array.isArray(leg.logs) ? leg.logs.slice(0, 500) : [];
+console.warn('Kayitlar okunamadi:', e);
+}
+try { await generateRecurring(); } catch (e) {}
 renderAll();
 checkTwoHourNotifications();
 }

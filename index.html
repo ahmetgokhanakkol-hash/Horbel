@@ -535,7 +535,7 @@ $('revYearlyCount').textContent = yC + ' maç (' + formatMoney(yS) + ') · ' + b
 $('revDailyList').innerHTML = list.map(function(b) {
 return '<div class="list-item"><b>' + esc(b.time) + ' — ' + esc(b.name) + '</b> · ' + formatMoney(b.price) + '</div>';
 }).join('') || '<p class="muted">Seçili gün için onaylanmış saha tahsilatı yok.</p>';
-  }
+}
 function renderLogs() {
 $('logs').innerHTML = (data.logs || []).map(function(l) {
 return '<div class="log-item"><b>[' + esc(l.category) + '] ' + esc(l.action) + '</b> — ' + esc(l.detail) + '<div class="log-meta">' + esc(l.at) + (l.email ? ' · ' + esc(l.email) : '') + '</div></div>';
@@ -625,12 +625,16 @@ if (s.active) await generateRecurring();
 await save(); renderAll();
 };
 window.removeSub = async function(id) {
-if (!confirm('Bu aboneyi silmek istiyor musunuz?')) return;
+if (!confirm('Bu aboneyi ve bu aboneye ait tüm maçları silmek istiyor musunuz?')) return;
 var idx = data.subs.findIndex(function(x) { return x.id === id; });
 if (idx === -1) return;
 var s = data.subs[idx];
+var beforeCount = data.bookings.length;
+data.bookings = data.bookings.filter(function(b) { return b.subId !== id; });
+var removedMatches = beforeCount - data.bookings.length;
+data.cancelledSlots = (data.cancelledSlots || []).filter(function(c) { return c.subId !== id; });
 data.subs.splice(idx, 1);
-recordLog('Abone', 'Silindi', s.name);
+recordLog('Abone', 'Silindi', s.name + ' (ilişkili ' + removedMatches + ' maç silindi)');
 await save(); renderAll();
 };
 document.querySelectorAll('.tabs button').forEach(function(btn) {

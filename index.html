@@ -2,13 +2,6 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<script>
-['app','auth','firestore'].forEach(function(m){
-var p=String.fromCharCode(46);
-var u='ht'+'tps://www'+p+'gstatic'+p+'com/firebasejs/10'+p+'12'+p+'2/firebase-'+m+'-compat'+p+'js';
-document.write('<scr'+'ipt src="'+u+'"></scr'+'ipt>');
-});
-</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b2a">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -223,41 +216,64 @@ messagingSenderId: "615209118054",
 appId: "1:615209118054:web:5305265d08d5022bf740a7",
 measurementId: "G-GB71KNXEPY"
 };
+firebase.initializeApp(firebaseConfig);
+var auth = firebase.auth();
+var db = firebase.firestore();
+var HOURS = ['12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00','00:00'];
+var days = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+var data = { bookings: [], subs: [], logs: [], cancelledSlots: [], products: [], buffetSales: [] };
+var user = null;
 function $(id) { return document.getElementById(id); }
 function msg(t) { $('loginMsg').textContent = t; }
-var auth, db, user;
-var data = { bookings: [], subs: [], logs: [], cancelledSlots: [], products: [], buffetSales: [] };
-var days = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-var HOURS = ['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00','00:00'];
-['btime', 'stime'].forEach(function(selId) {
-$(selId).innerHTML = HOURS.map(function(h) { return '<option value="' + h + '">' + h + '</option>'; }).join('');
+function esc(s) {
+return String(s || '').replace(/[&<>"']/g, function(m) {
+return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
 });
-try {
-firebase.initializeApp(firebaseConfig);
-auth = firebase.auth();
-db = firebase.firestore();
-msg('Bağlantı hazır. Bilgilerinizi girip Giriş Yap butonuna basın.');
-} catch (e) {
-msg('Kurulum hatası: ' + e.message);
 }
-$('loginBtn').onclick = function() {
-var em = $('email').value.trim(), pw = $('password').value;
-if (!em || !pw) return msg('Lütfen e-posta ve şifre girin.');
-msg('Giriş yapılıyor, lütfen bekleyin...');
-auth.signInWithEmailAndPassword(em, pw).catch(function(e) { msg('Giriş hatası: ' + e.message); });
-};
-function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
-function formatMoney(n) { return Number(n || 0).toLocaleString('tr-TR') + ' ₺'; }
-function localDate(d) { return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); }
-function dateLabel(s) { if (!s) return ''; var d = new Date(s + 'T12:00:00'); return s + ' (' + days[d.getDay()] + ')'; }
-function addDays(dateStr, delta) { var d = new Date(dateStr + 'T12:00:00'); d.setDate(d.getDate() + delta); return localDate(d); }
-function hasSlot(date, time) { return data.bookings.some(function(b) { return b.date === date && b.time === time; }); }
-function isSlotCancelled(date, time, subId) {
+function newId() {
+return 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+}
+function localDate(d) {
+var y = d.getFullYear();
+var m = String(d.getMonth() + 1).padStart(2, '0');
+var day = String(d.getDate()).padStart(2, '0');
+return y + '-' + m + '-' + day;
+}
+function addDays(dateStr, diff) {
+var p = dateStr.split('-');
+var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+dt.setDate(dt.getDate() + diff);
+return localDate(dt);
+}
+function dateLabel(dateStr) {
+var p = dateStr.split('-');
+var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+return p[2] + '.' + p[1] + '.' + p[0] + ' ' + days[dt.getDay()];
+}
+function formatMoney(n) {
+return Number(n || 0).toLocaleString('tr-TR') + ' ₺';
+}
+$('btime').innerHTML = HOURS.map(function(h) { return '<option>' + h + '</option>'; }).join('');
+$('stime').innerHTML = HOURS.map(function(h) { return '<option>' + h + '</option>'; }).join('');
+function hasSlot(dateStr, timeStr) {
+return data.bookings.some(function(b) { return b.date === dateStr && b.time === timeStr; });
+}
+function isSlotCancelled(dateStr, timeStr, subId) {
 return (data.cancelledSlots || []).some(function(c) {
-return c.date === date && c.time === time && (!subId || !c.subId || c.subId === subId);
+return c.date === dateStr && c.time === timeStr && (!subId || !c.subId || c.subId === subId);
 });
 }
-function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+$('loginBtn').onclick = async function() {
+var em = $('email').value.trim();
+var pw = $('password').value;
+if (!em || !pw) return msg('E-posta ve şifre gerekli.');
+msg('Giriş yapılıyor...');
+try {
+await auth.signInWithEmailAndPassword(em, pw);
+} catch (err) {
+msg('Giriş hatası: ' + err.message);
+}
+};
 window.openWhatsApp = function(phone, name, date, time, price, deposit, paid) {
 var clean = String(phone || '').replace(/\D/g, '');
 if (!clean) return alert('Telefon numarası girilmemiş.');
@@ -350,7 +366,20 @@ try {
 var bSnap = await bookingsCol.get();
 if (!bSnap.empty) {
 data.bookings = bSnap.docs.map(function(d) { return d.data(); });
-} else if (Arratry {
+} else if (Array.isArray(leg.bookings) && leg.bookings.length) {
+data.bookings = leg.bookings.slice();
+for (var bi = 0; bi < data.bookings.length; bi++) {
+if (data.bookings[bi].id) {
+try { await upsertBooking(data.bookings[bi]); } catch (e) {}
+}
+}
+} else {
+data.bookings = [];
+}
+} catch (e) {
+data.bookings = Array.isArray(leg.bookings) ? leg.bookings.slice() : [];
+}
+try {
 var cSnap = await cancelledCol.get();
 if (!cSnap.empty) {
 data.cancelledSlots = cSnap.docs.map(function(d) { return d.data(); });
@@ -409,99 +438,111 @@ try { await generateRecurring(); } catch (e) {}
 try { await cleanDuplicateBookings(); } catch (e) {}
 renderAll();
 checkTwoHourNotifications();
+  }
+async function cleanDuplicateBookings() {
+if (!Array.isArray(data.bookings) || !data.bookings.length) return;
+var seen = {};
+var removeIds = [];
+var kept = [];
+data.bookings.forEach(function(b) {
+var key = String(b.date || '') + '_' + String(b.time || '') + (b.subId ? ('_sub_' + b.subId) : ('_id_' + String(b.id || '')));
+if (seen[key]) {
+if (b.id) removeIds.push(b.id);
+} else {
+seen[key] = true;
+kept.push(b);
+}
+});
+if (removeIds.length) {
+data.bookings = kept;
+for (var i = 0; i < removeIds.length; i++) {
+try { await deleteBookingDoc(removeIds[i]); } catch (e) {}
+}
+pushLog('Sistem', 'Mükerrer Kayıt Temizlendi', removeIds.length + ' çift kayıt silindi');
+}
 }
 async function generateRecurring() {
-var added = [], today = new Date();
-today.setHours(0, 0, 0, 0);
-data.subs.filter(function(x) { return x.active; }).forEach(function(s) {
-for (var i = 0; i < 84; i++) {
-var d = new Date(today);
-d.setDate(today.getDate() + i);
-if (d.getDay() !== Number(s.day)) continue;
-var ds = localDate(d);
-if (!hasSlot(ds, s.time) && !isSlotCancelled(ds, s.time, s.id)) {
-var item = {
-id: newId(),
-date: ds,
+var added = false;
+var today = new Date();
+var todayStr = localDate(today);
+(data.subs || []).forEach(function(s) {
+if (!s.active) return;
+for (var i = 0; i <= 84; i++) {
+var dStr = addDays(todayStr, i);
+var p = dStr.split('-');
+var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+if (dt.getDay() !== Number(s.day)) continue;
+if (isSlotCancelled(dStr, s.time, s.id)) continue;
+var alreadySub = data.bookings.some(function(b) {
+return b.date === dStr && b.time === s.time && b.subId === s.id;
+});
+if (alreadySub) continue;
+if (hasSlot(dStr, s.time)) continue;
+data.bookings.push({
+id: 'sub_' + s.id + '_' + dStr + '_' + s.time.replace(':', ''),
+date: dStr,
 time: s.time,
 name: s.name,
 phone: s.phone || '',
 price: Number(s.price || 0),
 deposit: 0,
 paid: false,
-subId: s.id,
-source: 'Abone'
-};
-data.bookings.push(item);
-added.push(item);
-}
+source: 'Abone',
+subId: s.id
+});
+added = true;
 }
 });
-for (var k = 0; k < added.length; k++) {
-await upsertBooking(added[k]);
+if (added) {
+for (var j = 0; j < data.bookings.length; j++) {
+var bk = data.bookings[j];
+if (bk.source === 'Abone' && bk.id) {
+try { await upsertBooking(bk); } catch (e) {}
 }
 }
-window.cancelSingleSubMatch = async function(id) {
+}
+}
+window.cancelSingleMatch = async function(id) {
 var idx = data.bookings.findIndex(function(x) { return x.id === id; });
 if (idx === -1) return;
 var b = data.bookings[idx];
-if (!confirm(dateLabel(b.date) + ' ' + b.time + ' tarihli "' + b.name + '" abone maçını yalnızca bu gün için iptal etmek istiyor musunuz? Abonelik ve sonraki haftalar korunacaktır.')) return;
+var cObj = { id: newId(), date: b.date, time: b.time, subId: b.subId || '', name: b.name, at: new Date().toISOString() };
 if (!Array.isArray(data.cancelledSlots)) data.cancelledSlots = [];
-var cancelItem = null;
-if (!isSlotCancelled(b.date, b.time, b.subId)) {
-cancelItem = { id: newId(), date: b.date, time: b.time, subId: b.subId || '', name: b.name };
-data.cancelledSlots.push(cancelItem);
-}y.isArray(leg.bookings) && leg.bookings.length) {
-data.bookings = leg.bookings.slice();
-for (var bi = 0; bi < data.bookings.length; bi++) {
-if (data.bookings[bi].id) {
-try { await upsertBooking(data.bookings[bi]); } catch (e) {}
-}
-}
-} else {
-data.bookings = [];
-}
-} catch (e) {
-data.bookings = Array.isArray(leg.bookings) ? leg.bookings.slice() : [];
-  }
+data.cancelledSlots.push(cObj);
 data.bookings.splice(idx, 1);
-pushLog('Abone Maçı', 'Tek Gün İptal', b.date + ' ' + b.time + ' - ' + b.name + ' (saat boşa çıkarıldı)');
-if (cancelItem) await addCancelledSlotDoc(cancelItem);
+pushLog('Maç', 'Tekil Maç İptal Edildi', b.date + ' ' + b.time + ' - ' + b.name);
 await deleteBookingDoc(id);
+await addCancelledSlotDoc(cObj);
 renderAll();
 };
-window.restoreCancelledSlot = async function(cancelId) {
-var idx = (data.cancelledSlots || []).findIndex(function(c) { return c.id === cancelId; });
+window.restoreSingleMatch = async function(id) {
+var idx = (data.cancelledSlots || []).findIndex(function(x) { return x.id === id; });
 if (idx === -1) return;
 var c = data.cancelledSlots[idx];
 data.cancelledSlots.splice(idx, 1);
-pushLog('Abone Maçı', 'İptal Geri Alındı', c.date + ' ' + c.time + ' - ' + (c.name || ''));
-await deleteCancelledSlotDoc(cancelId);
-await generateRecurring();
+await deleteCancelledSlotDoc(id);
+var sub = (data.subs || []).find(function(s) { return s.id === c.subId; });
+if (sub && !hasSlot(c.date, c.time)) {
+var newBk = {
+id: 'sub_' + sub.id + '_' + c.date + '_' + c.time.replace(':', ''),
+date: c.date,
+time: c.time,
+name: sub.name,
+phone: sub.phone || '',
+price: Number(sub.price || 0),
+deposit: 0,
+paid: false,
+source: 'Abone',
+subId: sub.id
+};
+data.bookings.push(newBk);
+await upsertBooking(newBk);
+}
+pushLog('Maç', 'İptal Geri Alındı', c.date + ' ' + c.time + ' - ' + (c.name || ''));
 renderAll();
 };
-async function cleanDuplicateBookings() {
-var seen = {}, removed = [];
-data.bookings = (data.bookings || []).filter(function(b) {
-var key = String(b.date || '') + '_' + String(b.time || '') + '_' + String(b.subId || '');
-if (!b.subId) return true;
-if (seen[key]) {
-removed.push(b);
-return false;
-}
-seen[key] = true;
-return true;
-});
-for (var i = 0; i < removed.length; i++) {
-if (removed[i].id) {
-try { await deleteBookingDoc(removed[i].id); } catch (e) {}
-}
-}
-if (removed.length) {
-pushLog('Sistem', 'Mükerrer Kayıt Temizlendi', removed.length + ' adet çift abone maçı silindi');
-}
-}
 function renderAll() {
+renderSlotOverview();
 renderDailyMatches();
 renderCancelledSlots();
 renderSubs();
@@ -509,234 +550,257 @@ renderBuffet();
 renderRevenue();
 renderLogs();
 }
-function renderDailyMatches() {
-var selectedDate = $('viewDate').value || localDate(new Date());
-var list = data.bookings.filter(function(b) { return b.date === selectedDate; }).sort(function(a, b) { return a.time.localeCompare(b.time); });
-var busyCount = HOURS.filter(function(h) { return list.some(function(b) { return b.time === h; }); }).length;
-$('slotCounter').textContent = '🟢 ' + (HOURS.length - busyCount) + ' Boş · 🔴 ' + busyCount + ' Dolu';
+function renderSlotOverview() {
+var dStr = $('viewDate').value || localDate(new Date());
+var dayList = data.bookings.filter(function(b) { return b.date === dStr; });
+var busyCount = 0;
 $('slotOverview').innerHTML = HOURS.map(function(h) {
-var found = list.find(function(b) { return b.time === h; });
-if (!found) return '<div class="slot-pill free" onclick="pickSlot(\'' + h + '\')">' + h + '<span class="slot-sub">+ BOŞ</span></div>';
+var found = dayList.find(function(b) { return b.time === h; });
+if (!found) {
+return '<div class="slot-pill free" onclick="pickSlot(\'' + h + '\')">' + h + '<span class="slot-sub">Boş</span></div>';
+}
+busyCount++;
 var cls = found.paid ? 'busy-paid' : (found.source === 'Abone' ? 'busy-sub' : 'busy-manual');
-var tag = found.paid ? '✔' : (found.source === 'Abone' ? 'ABONE' : 'REZ');
-return '<div class="slot-pill ' + cls + '" onclick="focusMatch(\'' + found.id + '\')">' + h + '<span class="slot-sub">' + tag + ': ' + esc(found.name) + '</span></div>';
+return '<div class="slot-pill ' + cls + '" onclick="focusMatch(\'' + found.id + '\')">' + h + '<span class="slot-sub">' + esc(found.name) + '</span></div>';
 }).join('');
+$('slotCounter').textContent = busyCount + ' Dolu / ' + (HOURS.length - busyCount) + ' Boş';
+}
+function renderDailyMatches() {
+var dStr = $('viewDate').value || localDate(new Date());
+var list = data.bookings.filter(function(b) { return b.date === dStr; }).sort(function(a, b) {
+return HOURS.indexOf(a.time) - HOURS.indexOf(b.time);
+});
 if (!list.length) {
-$('dailyMatches').innerHTML = '<p class="muted" style="padding:12px 0"><b>' + dateLabel(selectedDate) + '</b> tarihinde kayıtlı maç yok.</p>';
+$('dailyMatches').innerHTML = '<p class="muted">' + dateLabel(dStr) + ' için kayıtlı maç bulunmuyor.</p>';
 return;
 }
 $('dailyMatches').innerHTML = list.map(function(b) {
-var isSub = b.source === 'Abone', isPaid = !!b.paid, price = Number(b.price || 0), deposit = Number(b.deposit || 0), rem = Math.max(0, price - deposit);
-var cardClass = isPaid ? 'status-paid' : (isSub ? 'type-sub' : 'type-manual');
-var typeBadge = isSub ? '<span class="badge badge-sub">Haftalık Abone</span>' : '<span class="badge badge-manual">Normal Rezervasyon</span>';
-var statusBadge = isPaid
-? '<span class="badge badge-paid">✔ Onaylandı (' + formatMoney(price) + ')</span>'
-: (deposit > 0 ? '<span class="badge badge-deposit">Kapora: ' + formatMoney(deposit) + ' · Kalan: ' + formatMoney(rem) + '</span>' : '');
-var waBtn = b.phone ? '<button type="button" class="whatsapp sm" onclick="openWhatsApp(\'' + esc(b.phone) + '\',\'' + esc(b.name) + '\',\'' + b.date + '\',\'' + b.time + '\',' + price + ',' + deposit + ',' + isPaid + ')">💬 WhatsApp</button>' : '';
-var singleCancelBtn = isSub ? '<button type="button" class="warning sm" onclick="cancelSingleSubMatch(\'' + b.id + '\')">Bu Günü İptal Et</button>' : '';
-var bodyActions = !isPaid
-? '<div class="pay-box"><input type="number" id="price_' + b.id + '" value="' + (price || '') + '" placeholder="Ücret (₺)"><button type="button" class="sm" onclick="approveMatch(\'' + b.id + '\')">✔ Ücreti Al & Onayla</button>' + waBtn + singleCancelBtn + '<button type="button" class="danger sm" onclick="removeBooking(\'' + b.id + '\')">İptal / Sil</button></div>'
-: '<div class="actions-row"><span class="muted">Tahsilat onaylandı</span>' + waBtn + '<button type="button" class="warning sm" onclick="unapproveMatch(\'' + b.id + '\')">Onayı Geri Al</button><button type="button" class="danger sm" onclick="removeBooking(\'' + b.id + '\')">Sil</button></div>';
-return '<div id="match_' + b.id + '" class="match-card ' + cardClass + '"><div class="match-header"><span class="match-time">🕒 ' + esc(b.time) + ' — ' + esc(b.name) + '</span><div style="display:flex;gap:4px;flex-wrap:wrap">' + typeBadge + ' ' + statusBadge + '</div></div>' + (b.phone ? '<div class="muted">📞 ' + esc(b.phone) + '</div>' : '') + bodyActions + '</div>';
+var isSub = b.source === 'Abone';
+var cardCls = b.paid ? 'status-paid' : (isSub ? 'type-sub' : 'type-manual');
+var rem = Math.max(0, Number(b.price || 0) - Number(b.deposit || 0));
+var badges = '<span class="badge ' + (isSub ? 'badge-sub' : 'badge-manual') + '">' + (isSub ? 'Haftalık Abone' : 'Normal') + '</span>';
+if (b.paid) badges += ' <span class="badge badge-paid">Ücret Onaylandı</span>';
+else if (Number(b.deposit) > 0) badges += ' <span class="badge badge-deposit">Kapora Alındı</span>';
+var phoneLine = b.phone ? '<div class="muted">📞 ' + esc(b.phone) + '</div>' : '';
+var depLine = Number(b.deposit) > 0 ? '<div class="muted">Kapora: <b>' + formatMoney(b.deposit) + '</b> · Kalan: <b>' + formatMoney(rem) + '</b></div>' : '';
+return '<div id="match_' + esc(b.id) + '" class="match-card ' + cardCls + '">' +
+'<div class="match-header"><span class="match-time">🕒 ' + esc(b.time) + ' — ' + esc(b.name) + '</span><div>' + badges + '</div></div>' +
+phoneLine +
+'<div style="margin-top:4px">Toplam Ücret: <b>' + formatMoney(b.price) + '</b></div>' +
+depLine +
+'<div class="pay-box">' +
+'<span class="muted">Kapora (₺):</span>' +
+'<input id="depInput_' + esc(b.id) + '" type="number" min="0" step="10" value="' + Number(b.deposit || 0) + '">' +
+'<button type="button" class="secondary sm" onclick="saveDeposit(\'' + esc(b.id) + '\')">Kapora Kaydet</button>' +
+'<button type="button" class="sm" onclick="togglePaid(\'' + esc(b.id) + '\')">' + (b.paid ? 'Onayı Kaldır' : 'Ücreti Onayla') + '</button>' +
+'</div>' +
+'<div class="actions-row">' +
+(b.phone ? '<button type="button" class="whatsapp sm" onclick="openWhatsApp(\'' + esc(b.phone) + '\',\'' + esc(b.name) + '\',\'' + esc(b.date) + '\',\'' + esc(b.time) + '\',' + Number(b.price || 0) + ',' + Number(b.deposit || 0) + ',' + (b.paid ? 'true' : 'false') + ')">WhatsApp</button>' : '') +
+(isSub ? '<button type="button" class="warning sm" onclick="cancelSingleMatch(\'' + esc(b.id) + '\')">Bu Günü İptal Et</button>' : '<button type="button" class="danger sm" onclick="deleteManualBooking(\'' + esc(b.id) + '\')">Sil</button>') +
+'</div>' +
+'</div>';
 }).join('');
 }
 function renderCancelledSlots() {
-var selectedDate = $('viewDate').value || localDate(new Date());
-var dayCancelled = (data.cancelledSlots || []).filter(function(c) { return c.date === selectedDate; });
-if (!dayCancelled.length) { $('cancelledSlotsBox').innerHTML = ''; return; }
-$('cancelledSlotsBox').innerHTML = '<div class="list-item" style="background:#fffbeb;border-radius:10px;padding:10px"><div class="muted" style="font-weight:700;color:#92400e">Bu Gün İçin İptal Edilmiş Abone Saatleri</div>' + dayCancelled.map(function(c) {
-return '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><span><b>' + esc(c.time) + '</b> — ' + esc(c.name || 'Abone') + '</span><button type="button" class="secondary sm" onclick="restoreCancelledSlot(\'' + c.id + '\')">Abone Maçını Geri Al</button></div>';
-}).join('') + '</div>';
-  }
-function renderSubs() {
-$('subCount').textContent = data.subs.length;
-$('subs').innerHTML = data.subs.map(function(s) {
-return '<div class="list-item"><div style="display:flex;justify-content:space-between"><b>' + esc(s.name) + '</b><span class="badge ' + (s.active ? 'badge-paid' : 'badge-manual') + '">' + (s.active ? 'Aktif' : 'Pasif') + '</span></div><div class="muted">' + days[Number(s.day)] + ' · ' + esc(s.time) + ' · ' + formatMoney(s.price || 0) + '</div><div class="actions-row"><button type="button" class="secondary sm" onclick="toggleSub(\'' + s.id + '\')">' + (s.active ? 'Duraklat' : 'Etkinleştir') + '</button><button type="button" class="danger sm" onclick="removeSub(\'' + s.id + '\')">Sil</button></div></div>';
-}).join('') || '<p class="muted">Abone yok.</p>';
+var dStr = $('viewDate').value || localDate(new Date());
+var list = (data.cancelledSlots || []).filter(function(c) { return c.date === dStr; });
+if (!list.length) { $('cancelledSlotsBox').innerHTML = ''; return; }
+$('cancelledSlotsBox').innerHTML = '<h3>İptal Edilen Abone Günleri (' + dateLabel(dStr) + ')</h3>' +
+list.map(function(c) {
+return '<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+'<div><b>' + esc(c.time) + '</b> — ' + esc(c.name || 'Abone') + ' <span class="badge badge-manual">İptal Edildi</span></div>' +
+'<button type="button" class="secondary sm" onclick="restoreSingleMatch(\'' + esc(c.id) + '\')">Geri Al</button>' +
+'</div>';
+}).join('');
 }
-$('addProduct').onclick = async function() {
-var name = $('pname').value.trim();
-var price = Number($('pprice').value || 0);
-var stock = parseInt($('pstock').value || '0', 10);
-if (!name) return alert('Lütfen ürün adı girin.');
-if (isNaN(price) || price < 0) return alert('Geçerli bir fiyat girin.');
-if (isNaN(stock) || stock < 0) return alert('Geçerli bir stok adedi girin.');
-if (!Array.isArray(data.products)) data.products = [];
-data.products.push({ id: newId(), name: name, price: price, stock: stock });
-pushLog('Büfe', 'Ürün Eklendi', name + ' · Fiyat: ' + formatMoney(price) + ' · Stok: ' + stock);
-$('pname').value = ''; $('pprice').value = ''; $('pstock').value = '';
-await saveMeta(); renderAll();
-};
-window.sellProduct = async function(id) {
-var p = (data.products || []).find(function(x) { return x.id === id; });
-if (!p) return;
-var qtyEl = $('sellQty_' + id);
-var qty = Math.max(1, parseInt((qtyEl && qtyEl.value) || '1', 10) || 1);
-if (Number(p.stock || 0) < qty) return alert('Yetersiz stok! Mevcut stok: ' + Number(p.stock || 0));
-p.stock = Number(p.stock || 0) - qty;
-var total = qty * Number(p.price || 0);
-if (!Array.isArray(data.buffetSales)) data.buffetSales = [];
-var saleItem = { id: newId(), at: new Date().toISOString(), date: localDate(new Date()), productId: p.id, name: p.name, qty: qty, unitPrice: Number(p.price || 0), total: total };
-data.buffetSales.unshift(saleItem);
-pushLog('Büfe', 'Satış Yapıldı', qty + ' adet ' + p.name + ' (' + formatMoney(total) + ')');
-await addSaleDoc(saleItem);
-await saveMeta(); renderAll();
-};
-window.adjustStock = async function(id, delta) {
-var p = (data.products || []).find(function(x) { return x.id === id; });
-if (!p) return;
-var nextStock = Number(p.stock || 0) + Number(delta);
-if (nextStock < 0) return alert('Stok 0 altına düşemez.');
-p.stock = nextStock;
-pushLog('Büfe', 'Stok Güncellendi', p.name + ' (' + (delta >= 0 ? '+' : '') + delta + ') -> Yeni stok: ' + p.stock);
-await saveMeta(); renderAll();
-};
-window.setCustomStock = async function(id) {
-var p = (data.products || []).find(function(x) { return x.id === id; });
-if (!p) return;
-var val = prompt('"' + p.name + '" için yeni stok adedini girin:', String(p.stock || 0));
-if (val === null) return;
-var num = parseInt(val, 10);
-if (isNaN(num) || num < 0) return alert('Geçerli bir sayı girin.');
-p.stock = num;
-pushLog('Büfe', 'Stok Belirlendi', p.name + ' -> ' + num + ' adet');
-await saveMeta(); renderAll();
-};
-window.editProduct = async function(id) {
-var p = (data.products || []).find(function(x) { return x.id === id; });
-if (!p) return;
-var newName = prompt('Yeni ürün adı:', p.name);
-if (newName === null) return;
-newName = newName.trim();
-if (!newName) return alert('Ürün adı boş olamaz.');
-var newPriceStr = prompt('Yeni satış fiyatı (₺):', String(p.price || 0));
-if (newPriceStr === null) return;
-var newPrice = Number(newPriceStr);
-if (isNaN(newPrice) || newPrice < 0) return alert('Geçerli bir fiyat girin.');
-p.name = newName; p.price = newPrice;
-pushLog('Büfe', 'Ürün Düzenlendi', newName + ' · Yeni fiyat: ' + formatMoney(newPrice));
-await saveMeta(); renderAll();
-};
-window.removeProduct = async function(id) {
-if (!confirm('Bu ürünü büfe listesinden silmek istiyor musunuz?')) return;
-var idx = (data.products || []).findIndex(function(x) { return x.id === id; });
-if (idx === -1) return;
-var removed = data.products[idx];
-data.products.splice(idx, 1);
-pushLog('Büfe', 'Ürün Silindi', removed.name);
-await saveMeta(); renderAll();
-};
+function renderSubs() {
+var list = data.subs || [];
+$('subCount').textContent = list.length;
+if (!list.length) { $('subs').innerHTML = '<p class="muted">Henüz abone kaydı yok.</p>'; return; }
+$('subs').innerHTML = list.map(function(s) {
+return '<div class="list-item">' +
+'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+'<div><b>' + esc(s.name) + '</b> <span class="badge ' + (s.active ? 'badge-sub' : 'badge-manual') + '">' + (s.active ? 'Aktif' : 'Duraklatıldı') + '</span>' +
+'<div class="muted">' + days[Number(s.day)] + ' · ' + esc(s.time) + ' · ' + formatMoney(s.price) + (s.phone ? (' · 📞 ' + esc(s.phone)) : '') + '</div></div>' +
+'<div class="actions-row" style="margin-top:0">' +
+(s.phone ? '<button type="button" class="whatsapp sm" onclick="openWhatsApp(\'' + esc(s.phone) + '\',\'' + esc(s.name) + '\',\'' + localDate(new Date()) + '\',\'' + esc(s.time) + '\',' + Number(s.price || 0) + ',0,false)">WhatsApp</button>' : '') +
+'<button type="button" class="secondary sm" onclick="toggleSub(\'' + esc(s.id) + '\')">' + (s.active ? 'Duraklat' : 'Aktifleştir') + '</button>' +
+'<button type="button" class="danger sm" onclick="removeSub(\'' + esc(s.id) + '\')">Sil</button>' +
+'</div></div></div>';
+}).join('');
+}
 function renderBuffet() {
 var prods = data.products || [];
+if (!prods.length) {
+$('buffetProducts').innerHTML = '<p class="muted">Henüz büfe ürünü eklenmemiş.</p>';
+} else {
 $('buffetProducts').innerHTML = prods.map(function(p) {
-var st = Number(p.stock || 0);
-return '<div class="list-item"><div style="display:flex;justify-content:space-between;align-items:center"><b>' + esc(p.name) + ' — ' + formatMoney(p.price) + '</b><span class="badge ' + (st > 0 ? 'badge-paid' : 'badge-manual') + '">Stok: ' + st + '</span></div><div class="actions-row" style="align-items:center"><input id="sellQty_' + p.id + '" type="number" min="1" value="1" style="width:70px;margin:0;padding:5px 8px"><button type="button" class="sm" onclick="sellProduct(\'' + p.id + '\')">🛒 Satış Yap</button><button type="button" class="secondary sm" onclick="adjustStock(\'' + p.id + '\',1)">+1 Giriş</button><button type="button" class="secondary sm" onclick="adjustStock(\'' + p.id + '\',-1)">-1 Çıkış</button><button type="button" class="secondary sm" onclick="setCustomStock(\'' + p.id + '\')">Stok Gir</button><button type="button" class="secondary sm" onclick="editProduct(\'' + p.id + '\')">Düzenle</button><button type="button" class="danger sm" onclick="removeProduct(\'' + p.id + '\')">Sil</button></div></div>';
-}).join('') || '<p class="muted">Henüz büfe ürünü eklenmemiş.</p>';
+var low = Number(p.stock || 0) <= 3;
+return '<div class="list-item">' +
+'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+'<div><b>' + esc(p.name) + '</b> — ' + formatMoney(p.price) +
+' <span class="badge ' + (low ? 'badge-manual' : 'badge-paid') + '">Stok: ' + Number(p.stock || 0) + '</span></div>' +
+'<div class="actions-row" style="margin-top:0">' +
+'<button type="button" class="sm" onclick="sellProduct(\'' + esc(p.id) + '\')">1 Sat (-)</button>' +
+'<button type="button" class="secondary sm" onclick="adjustStock(\'' + esc(p.id) + '\',1)">+1 Stok</button>' +
+'<button type="button" class="secondary sm" onclick="adjustStock(\'' + esc(p.id) + '\',5)">+5 Stok</button>' +
+'<button type="button" class="danger sm" onclick="deleteProduct(\'' + esc(p.id) + '\')">Sil</button>' +
+'</div></div></div>';
+}).join('');
+}
 var sales = data.buffetSales || [];
-$('buffetSales').innerHTML = sales.slice(0, 40).map(function(s) {
-return '<div class="log-item"><b>' + esc(s.name) + '</b> × ' + Number(s.qty || 1) + ' = <b>' + formatMoney(s.total) + '</b><div class="log-meta">' + esc(s.date || '') + ' · ' + esc(s.at || '') + '</div></div>';
-}).join('') || '<p class="muted">Henüz büfe satışı yok.</p>';
+if (!sales.length) {
+$('buffetSales').innerHTML = '<p class="muted">Henüz büfe satışı yok.</p>';
+} else {
+$('buffetSales').innerHTML = sales.slice(0, 30).map(function(s) {
+var dt = s.at ? new Date(s.at) : new Date();
+var tStr = isNaN(dt.getTime()) ? '' : dt.toLocaleString('tr-TR');
+return '<div class="list-item"><b>' + esc(s.productName) + '</b> × ' + Number(s.qty || 1) + ' = <b>' + formatMoney(s.total) + '</b> <span class="muted">(' + esc(tStr) + ')</span></div>';
+}).join('');
+}
 }
 function renderRevenue() {
-var refDate = $('revDate').value || localDate(new Date()), refMonth = refDate.slice(0, 7), refYear = refDate.slice(0, 4);
-var dS = 0, dC = 0, mS = 0, mC = 0, yS = 0, yC = 0, list = [];
+var refStr = $('revDate').value || localDate(new Date());
+var p = refStr.split('-');
+var refYear = p[0], refMonth = p[0] + '-' + p[1];
+var mCount = 0, moCount = 0, yCount = 0, bDayCount = 0, bMoCount = 0, bYCount = 0;
+var dTot = 0, mTot = 0, yTot = 0;
+var approvedList = [];
 data.bookings.forEach(function(b) {
-if (!b.paid) return;
-var a = Number(b.price || 0);
-if (b.date === refDate) { dS += a; dC++; list.push(b); }
-if (b.date.indexOf(refMonth) === 0) { mS += a; mC++; }
-if (b.date.indexOf(refYear) === 0) { yS += a; yC++; }
+if (!b.paid || !b.date) return;
+var amt = Number(b.price || 0);
+if (b.date.slice(0, 4) === refYear) { yTot += amt; yCount++; }
+if (b.date.slice(0, 7) === refMonth) { mTot += amt; moCount++; }
+if (b.date === refStr) { dTot += amt; mCount++; approvedList.push(b); }
 });
-var bD = 0, bDC = 0, bM = 0, bMC = 0, bY = 0, bYC = 0;
 (data.buffetSales || []).forEach(function(s) {
-var sd = s.date || (s.at ? s.at.slice(0, 10) : '');
-var a = Number(s.total || 0);
-if (sd === refDate) { bD += a; bDC++; }
-if (sd.indexOf(refMonth) === 0) { bM += a; bMC++; }
-if (sd.indexOf(refYear) === 0) { bY += a; bYC++; }
+var d = s.date || (s.at ? localDate(new Date(s.at)) : '');
+if (!d) return;
+var amt = Number(s.total || 0);
+if (d.slice(0, 4) === refYear) { yTot += amt; bYCount++; }
+if (d.slice(0, 7) === refMonth) { mTot += amt; bMoCount++; }
+if (d === refStr) { dTot += amt; bDayCount++; }
 });
-$('revDaily').textContent = formatMoney(dS + bD);
-$('revDailyCount').textContent = dC + ' maç (' + formatMoney(dS) + ') · ' + bDC + ' büfe (' + formatMoney(bD) + ')';
-$('revMonthly').textContent = formatMoney(mS + bM);
-$('revMonthlyCount').textContent = mC + ' maç (' + formatMoney(mS) + ') · ' + bMC + ' büfe (' + formatMoney(bM) + ')';
-$('revYearly').textContent = formatMoney(yS + bY);
-$('revYearlyCount').textContent = yC + ' maç (' + formatMoney(yS) + ') · ' + bYC + ' büfe (' + formatMoney(bY) + ')';
-$('revDailyList').innerHTML = list.map(function(b) {
-return '<div class="list-item"><b>' + esc(b.time) + ' — ' + esc(b.name) + '</b> · ' + formatMoney(b.price) + '</div>';
-}).join('') || '<p class="muted">Seçili gün için onaylanmış saha tahsilatı yok.</p>';
+$('revDaily').textContent = formatMoney(dTot);
+$('revMonthly').textContent = formatMoney(mTot);
+$('revYearly').textContent = formatMoney(yTot);
+$('revDailyCount').textContent = mCount + ' maç · ' + bDayCount + ' büfe';
+$('revMonthlyCount').textContent = moCount + ' maç · ' + bMoCount + ' büfe';
+$('revYearlyCount').textContent = yCount + ' maç · ' + bYCount + ' büfe';
+approvedList.sort(function(a, b) { return HOURS.indexOf(a.time) - HOURS.indexOf(b.time); });
+if (!approvedList.length) {
+$('revDailyList').innerHTML = '<p class="muted">' + dateLabel(refStr) + ' için onaylanan saha tahsilatı bulunmuyor.</p>';
+} else {
+$('revDailyList').innerHTML = approvedList.map(function(b) {
+return '<div class="list-item"><b>' + esc(b.time) + '</b> — ' + esc(b.name) + ' <span class="badge badge-paid">' + formatMoney(b.price) + '</span></div>';
+}).join('');
+}
 }
 function renderLogs() {
-$('logs').innerHTML = (data.logs || []).map(function(l) {
-return '<div class="log-item"><b>[' + esc(l.category) + '] ' + esc(l.action) + '</b> — ' + esc(l.detail) + '<div class="log-meta">' + esc(l.at) + (l.email ? ' · ' + esc(l.email) : '') + '</div></div>';
-}).join('') || '<p class="muted">Kayıt yok.</p>';
+var list = data.logs || [];
+if (!list.length) { $('logs').innerHTML = '<p class="muted">Henüz işlem kaydı yok.</p>'; return; }
+$('logs').innerHTML = list.slice(0, 120).map(function(l) {
+var dt = l.at ? new Date(l.at) : new Date();
+var tStr = isNaN(dt.getTime()) ? '' : dt.toLocaleString('tr-TR');
+return '<div class="log-item"><div><b>[' + esc(l.category) + ']</b> ' + esc(l.action) + (l.detail ? (' — ' + esc(l.detail)) : '') + '</div><div class="log-meta">' + esc(tStr) + (l.email ? (' · ' + esc(l.email)) : '') + '</div></div>';
+}).join('');
 }
-var notifiedMatchKeys = {};
 function checkTwoHourNotifications() {
-var now = new Date(), alerts = [];
-data.bookings.forEach(function(b) {
-if (!b.date || !b.time) return;
-var parts = b.time.split(':');
-var matchDt = new Date(b.date + 'T' + String(parts[0] || '00').padStart(2, '0') + ':' + String(parts[1] || '00').padStart(2, '0') + ':00');
-var diffMin = (matchDt.getTime() - now.getTime()) / 60000;
-if (diffMin > 0 && diffMin <= 120) {
-alerts.push(b.date + ' ' + b.time + ' — ' + b.name + ' (' + Math.round(diffMin) + ' dk kaldı)');
-var key = b.id + '_' + b.date + '_' + b.time;
-if (!notifiedMatchKeys[key]) {
-notifiedMatchKeys[key] = true;
-if ('Notification' in window && Notification.permission === 'granted') {
-try { new Notification('Horbel Maç Hatırlatma', { body: b.time + ' — ' + b.name + ' maçına 2 saatten az kaldı!' }); } catch (e) {}
-}
-}
-}
+var now = new Date();
+var todayStr = localDate(now);
+var nowMin = now.getHours() * 60 + now.getMinutes();
+var upcoming = data.bookings.filter(function(b) {
+if (b.date !== todayStr || !b.time) return false;
+var tp = b.time.split(':');
+var bMin = Number(tp[0]) * 60 + Number(tp[1] || 0);
+var diff = bMin - nowMin;
+return diff >= 0 && diff <= 120;
 });
-var banner = $('upcomingAlert');
-if (alerts.length) {
-banner.classList.remove('hidden');
-banner.innerHTML = '⏰ <b>2 Saat İçindeki Maçlar:</b> ' + alerts.map(esc).join(' | ');
-} else {
-banner.classList.add('hidden');
-}
-}
-if ('Notification' in window && Notification.permission === 'default') {
-try { Notification.requestPermission(); } catch (e) {}
-}
-setInterval(checkTwoHourNotifications, 60000);
-window.approveMatch = async function(id) {
+if (!upcoming.length) { $('upcomingAlert').classList.add('hidden'); return; }
+$('upcomingAlert').classList.remove('hidden');
+$('upcomingAlert').innerHTML = '⏰ <b>Yaklaşan Maçlar (2 Saat İçinde):</b> ' + upcoming.map(function(b) {
+return '<b>' + esc(b.time) + '</b> ' + esc(b.name);
+}).join(' · ');
+  }
+$('addBooking').onclick = async function() {
+var d = $('bdate').value, t = $('btime').value, n = $('bname').value.trim(), ph = $('bphone').value.trim();
+var pr = Number($('bprice').value || 0), dep = Number($('bdeposit').value || 0);
+if (!d || !n) return alert('Lütfen tarih ve müşteri adı girin.');
+if (hasSlot(d, t)) return alert(d + ' ' + t + ' saati zaten dolu.');
+var bk = { id: newId(), date: d, time: t, name: n, phone: ph, price: pr, deposit: dep, paid: false, source: 'Manuel' };
+data.bookings.push(bk);
+pushLog('Rezervasyon', 'Eklendi', d + ' ' + t + ' - ' + n + ' (' + formatMoney(pr) + ')');
+$('bname').value = ''; $('bphone').value = ''; $('bprice').value = ''; $('bdeposit').value = '';
+await upsertBooking(bk);
+renderAll();
+};
+window.saveDeposit = async function(id) {
 var b = data.bookings.find(function(x) { return x.id === id; });
 if (!b) return;
-var inp = $('price_' + id);
-var val = inp && inp.value !== '' ? Number(inp.value) : Number(b.price || 0);
-b.price = isNaN(val) ? 0 : val;
-b.paid = true;
-pushLog('Maç', 'Ücret Onaylandı', b.date + ' ' + b.time + ' - ' + b.name + ' (' + formatMoney(b.price) + ')');
-await upsertBooking(b); renderAll();
+var inp = $('depInput_' + id);
+var val = Math.max(0, Number(inp ? inp.value : 0));
+b.deposit = val;
+pushLog('Tahsilat', 'Kapora Güncellendi', b.date + ' ' + b.time + ' - ' + b.name + ': ' + formatMoney(val));
+await upsertBooking(b);
+renderAll();
 };
-window.unapproveMatch = async function(id) {
+window.togglePaid = async function(id) {
 var b = data.bookings.find(function(x) { return x.id === id; });
 if (!b) return;
-b.paid = false;
-pushLog('Maç', 'Onay Geri Alındı', b.date + ' ' + b.time + ' - ' + b.name);
-await upsertBooking(b); renderAll();
+b.paid = !b.paid;
+if (b.paid && Number(b.deposit || 0) < Number(b.price || 0)) b.deposit = Number(b.price || 0);
+pushLog('Tahsilat', b.paid ? 'Ücret Onaylandı' : 'Ücret Onayı Kaldırıldı', b.date + ' ' + b.time + ' - ' + b.name + ' (' + formatMoney(b.price) + ')');
+await upsertBooking(b);
+renderAll();
 };
-window.removeBooking = async function(id) {
-if (!confirm('Bu kaydı silmek istiyor musunuz?')) return;
+window.deleteManualBooking = async function(id) {
+if (!confirm('Bu rezervasyonu silmek istiyor musunuz?')) return;
 var idx = data.bookings.findIndex(function(x) { return x.id === id; });
 if (idx === -1) return;
 var b = data.bookings[idx];
 data.bookings.splice(idx, 1);
-pushLog('Maç', 'Kayıt Silindi', b.date + ' ' + b.time + ' - ' + b.name);
-await deleteBookingDoc(id); renderAll();
+pushLog('Rezervasyon', 'Silindi', b.date + ' ' + b.time + ' - ' + b.name);
+await deleteBookingDoc(id);
+renderAll();
 };
-$('addBooking').onclick = async function() {
-var d = $('bdate').value, t = $('btime').value, n = $('bname').value.trim();
-var ph = $('bphone').value.trim(), pr = Number($('bprice').value || 0), dep = Number($('bdeposit').value || 0);
-if (!d || !n) return alert('Lütfen tarih ve müşteri/takım adı girin.');
-if (hasSlot(d, t)) return alert('Bu tarih ve saatte zaten bir kayıt var.');
-var item = { id: newId(), date: d, time: t, name: n, phone: ph, price: pr, deposit: dep, paid: false, source: 'Manuel' };
-data.bookings.push(item);
-pushLog('Rezervasyon', 'Eklendi', d + ' ' + t + ' - ' + n + ' (' + formatMoney(pr) + ')');
-$('bname').value = ''; $('bphone').value = ''; $('bprice').value = ''; $('bdeposit').value = '';
-await upsertBooking(item); renderAll();
+$('addProduct').onclick = async function() {
+var n = $('pname').value.trim(), pr = Number($('pprice').value || 0), st = Math.max(0, Math.floor(Number($('pstock').value || 0)));
+if (!n) return alert('Lütfen ürün adı girin.');
+if (!Array.isArray(data.products)) data.products = [];
+data.products.push({ id: newId(), name: n, price: pr, stock: st });
+pushLog('Büfe', 'Ürün Eklendi', n + ' (' + formatMoney(pr) + ', Stok: ' + st + ')');
+$('pname').value = ''; $('pprice').value = ''; $('pstock').value = '';
+await saveMeta();
+renderAll();
+};
+window.sellProduct = async function(id) {
+var p = (data.products || []).find(function(x) { return x.id === id; });
+if (!p) return;
+if (Number(p.stock || 0) <= 0) return alert('Stokta ürün kalmadı.');
+p.stock = Number(p.stock) - 1;
+var now = new Date();
+var sale = { id: newId(), productId: p.id, productName: p.name, qty: 1, unitPrice: Number(p.price || 0), total: Number(p.price || 0), date: localDate(now), at: now.toISOString() };
+if (!Array.isArray(data.buffetSales)) data.buffetSales = [];
+data.buffetSales.unshift(sale);
+pushLog('Büfe', 'Satış Yapıldı', p.name + ' x1 (' + formatMoney(sale.total) + ')');
+await saveMeta();
+await addSaleDoc(sale);
+renderAll();
+};
+window.adjustStock = async function(id, delta) {
+var p = (data.products || []).find(function(x) { return x.id === id; });
+if (!p) return;
+p.stock = Math.max(0, Number(p.stock || 0) + Number(delta || 0));
+pushLog('Büfe', 'Stok Güncellendi', p.name + ' (' + (delta > 0 ? '+' : '') + delta + ', Yeni Stok: ' + p.stock + ')');
+await saveMeta();
+renderAll();
+};
+window.deleteProduct = async function(id) {
+if (!confirm('Bu büfe ürününü silmek istiyor musunuz?')) return;
+data.products = (data.products || []).filter(function(x) { return x.id !== id; });
+pushLog('Büfe', 'Ürün Silindi', id);
+await saveMeta();
+renderAll();
 };
 $('addSub').onclick = async function() {
 var n = $('sname').value.trim(), ph = $('sphone').value.trim(), day = Number($('sday').value), t = $('stime').value, pr = Number($('sprice').value || 0);

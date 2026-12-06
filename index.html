@@ -322,15 +322,13 @@ await cancelledCol.doc(id).delete();
 }
 async function addSaleDoc(s) {
 await salesCol.doc(s.id).set(s);
-  }
+}
 async function load() {
 var leg = {};
 try {
 var legacySnap = await db.doc('sahalar/horbel/app/data').get();
 if (legacySnap.exists) leg = legacySnap.data() || {};
-} catch (e) {
-console.warn('Eski veri okunamadi:', e);
-}
+} catch (e) {}
 var hasMeta = false;
 try {
 var metaSnap = await metaRef.get();
@@ -340,9 +338,7 @@ var m = metaSnap.data() || {};
 data.subs = Array.isArray(m.subs) ? m.subs : [];
 data.products = Array.isArray(m.products) ? m.products : [];
 }
-} catch (e) {
-console.warn('Meta okunamadi:', e);
-}
+} catch (e) {}
 if (!hasMeta) {
 data.subs = Array.isArray(leg.subs) ? leg.subs : [];
 data.products = Array.isArray(leg.products) ? leg.products : [];
@@ -354,21 +350,7 @@ try {
 var bSnap = await bookingsCol.get();
 if (!bSnap.empty) {
 data.bookings = bSnap.docs.map(function(d) { return d.data(); });
-} else if (Array.isArray(leg.bookings) && leg.bookings.length) {
-data.bookings = leg.bookings.slice();
-for (var bi = 0; bi < data.bookings.length; bi++) {
-if (data.bookings[bi].id) {
-try { await upsertBooking(data.bookings[bi]); } catch (e) {}
-}
-}
-} else {
-data.bookings = [];
-}
-} catch (e) {
-data.bookings = Array.isArray(leg.bookings) ? leg.bookings.slice() : [];
-console.warn('Rezervasyonlar okunamadi:', e);
-}
-try {
+} else if (Arratry {
 var cSnap = await cancelledCol.get();
 if (!cSnap.empty) {
 data.cancelledSlots = cSnap.docs.map(function(d) { return d.data(); });
@@ -384,7 +366,6 @@ data.cancelledSlots = [];
 }
 } catch (e) {
 data.cancelledSlots = Array.isArray(leg.cancelledSlots) ? leg.cancelledSlots.slice() : [];
-console.warn('Iptal saatleri okunamadi:', e);
 }
 try {
 var sSnap = await salesCol.get();
@@ -404,7 +385,6 @@ data.buffetSales = [];
 }
 } catch (e) {
 data.buffetSales = Array.isArray(leg.buffetSales) ? leg.buffetSales.slice() : [];
-console.warn('Bufe satislar okunamadi:', e);
 }
 try {
 var lSnap = await logsCol.get();
@@ -424,9 +404,9 @@ data.logs = [];
 }
 } catch (e) {
 data.logs = Array.isArray(leg.logs) ? leg.logs.slice(0, 500) : [];
-console.warn('Kayitlar okunamadi:', e);
 }
 try { await generateRecurring(); } catch (e) {}
+try { await cleanDuplicateBookings(); } catch (e) {}
 renderAll();
 checkTwoHourNotifications();
 }
@@ -471,7 +451,19 @@ var cancelItem = null;
 if (!isSlotCancelled(b.date, b.time, b.subId)) {
 cancelItem = { id: newId(), date: b.date, time: b.time, subId: b.subId || '', name: b.name };
 data.cancelledSlots.push(cancelItem);
+}y.isArray(leg.bookings) && leg.bookings.length) {
+data.bookings = leg.bookings.slice();
+for (var bi = 0; bi < data.bookings.length; bi++) {
+if (data.bookings[bi].id) {
+try { await upsertBooking(data.bookings[bi]); } catch (e) {}
 }
+}
+} else {
+data.bookings = [];
+}
+} catch (e) {
+data.bookings = Array.isArray(leg.bookings) ? leg.bookings.slice() : [];
+  }
 data.bookings.splice(idx, 1);
 pushLog('Abone Maçı', 'Tek Gün İptal', b.date + ' ' + b.time + ' - ' + b.name + ' (saat boşa çıkarıldı)');
 if (cancelItem) await addCancelledSlotDoc(cancelItem);
@@ -488,6 +480,27 @@ await deleteCancelledSlotDoc(cancelId);
 await generateRecurring();
 renderAll();
 };
+async function cleanDuplicateBookings() {
+var seen = {}, removed = [];
+data.bookings = (data.bookings || []).filter(function(b) {
+var key = String(b.date || '') + '_' + String(b.time || '') + '_' + String(b.subId || '');
+if (!b.subId) return true;
+if (seen[key]) {
+removed.push(b);
+return false;
+}
+seen[key] = true;
+return true;
+});
+for (var i = 0; i < removed.length; i++) {
+if (removed[i].id) {
+try { await deleteBookingDoc(removed[i].id); } catch (e) {}
+}
+}
+if (removed.length) {
+pushLog('Sistem', 'Mükerrer Kayıt Temizlendi', removed.length + ' adet çift abone maçı silindi');
+}
+}
 function renderAll() {
 renderDailyMatches();
 renderCancelledSlots();
@@ -534,7 +547,7 @@ if (!dayCancelled.length) { $('cancelledSlotsBox').innerHTML = ''; return; }
 $('cancelledSlotsBox').innerHTML = '<div class="list-item" style="background:#fffbeb;border-radius:10px;padding:10px"><div class="muted" style="font-weight:700;color:#92400e">Bu Gün İçin İptal Edilmiş Abone Saatleri</div>' + dayCancelled.map(function(c) {
 return '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><span><b>' + esc(c.time) + '</b> — ' + esc(c.name || 'Abone') + '</span><button type="button" class="secondary sm" onclick="restoreCancelledSlot(\'' + c.id + '\')">Abone Maçını Geri Al</button></div>';
 }).join('') + '</div>';
-}
+  }
 function renderSubs() {
 $('subCount').textContent = data.subs.length;
 $('subs').innerHTML = data.subs.map(function(s) {
@@ -811,6 +824,7 @@ if (data.cancelledSlots[ci].id) await addCancelledSlotDoc(data.cancelledSlots[ci
 for (var si = 0; si < data.buffetSales.length; si++) {
 if (data.buffetSales[si].id) await addSaleDoc(data.buffetSales[si]);
 }
+try { await cleanDuplicateBookings(); } catch (err2) {}
 renderAll(); alert('Yedek başarıyla yüklendi.');
 } catch (err) { alert('Geçersiz yedek dosyası.'); }
 };

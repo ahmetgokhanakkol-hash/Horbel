@@ -9,9 +9,6 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>Horbel - Saha Yönetim</title>
 <style>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 *{box-sizing:border-box}
 body{margin:0;font:15px system-ui,-apple-system,sans-serif;background:#f2f5f3;color:#17251d;padding-bottom:36px}
 header{background:#123b2a;color:white;padding:16px 18px;display:flex;justify-content:space-between;align-items:center}
@@ -69,6 +66,9 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
 .banner{background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;padding:10px 12px;border-radius:10px;margin-bottom:10px;font-size:13px}
 @media(max-width:600px){.grid,.grid-3{grid-template-columns:1fr}.tabs{grid-template-columns:repeat(2,1fr)}}
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <header>
@@ -153,88 +153,78 @@ button.sm{padding:6px 10px;font-size:13px;width:auto}
 <option value="0">Pazar</option>
 </select>
 <select id="stime"></select>
-<input id="sprice" type="number" min="0" step="10" placeholder="Sabit Ücret (₺)">
+<input id="sprice" type="number" min="0" step="10" placeholder="Maç Başı Ücret (₺)">
 </div>
-<button id="addSub" type="button">Aboneyi Kaydet (12 Hafta Planla)</button>
-<p class="muted">Aktif aboneler önümüzdeki 12 hafta için otomatik maç oluşturur. İptal ettiğiniz tekil günler diğer haftaları bozmaz.</p>
-<h2 style="margin-top:16px">Kayıtlı Aboneler (<span id="subCount">0</span>)</h2>
-<div id="subs" class="scroll-list"></div>
+<button id="addSub" type="button">Abone Kaydet ve 12 Hafta Oluştur</button>
+<h3>Kayıtlı Aboneler (<span id="subCount">0</span>)</h3>
+<div id="subs"></div>
 </section>
 <section id="buffetTab" class="card hidden">
-<h2>🥤 Büfe — Yeni Ürün Ekle</h2>
+<h2>Yeni Büfe Ürünü Ekle</h2>
 <div class="grid-3">
-<input id="pname" placeholder="Ürün Adı (Örn: Su, Meyve Suyu)">
+<input id="pname" placeholder="Ürün Adı (Örn: Su, Çay, Meyve Suyu)">
 <input id="pprice" type="number" min="0" step="1" placeholder="Satış Fiyatı (₺)">
 <input id="pstock" type="number" min="0" step="1" placeholder="Başlangıç Stoğu">
 </div>
-<button id="addProduct" type="button">Ürünü Kaydet</button>
-<h2 style="margin-top:18px">Ürün Listesi, Stok Giriş/Çıkış ve Satış</h2>
-<div id="buffetProducts" class="scroll-list"></div>
+<button id="addProduct" type="button">Ürünü Ekle</button>
+<h3>Büfe Ürünleri ve Stok</h3>
+<div id="buffetProducts"></div>
 <h3>Son Büfe Satışları</h3>
-<div id="buffetSales" class="scroll-list" style="max-height:220px"></div>
+<div id="buffetSales" class="scroll-list"></div>
 </section>
 <section id="revenueTab" class="card hidden">
-<h2>Ciro Raporu (Saha + Büfe)</h2>
-<div style="margin-bottom:12px">
-<label class="muted">Rapor Referans Tarihi:</label>
+<h2>Ciro ve Tahsilat Raporu</h2>
+<div class="date-nav">
 <input id="revDate" type="date">
 </div>
 <div class="grid-3">
-<div class="stat-box">
-<div class="stat-label">Günlük Ciro</div>
-<div id="revDaily" class="stat-val">0 ₺</div>
-<div id="revDailyCount" class="muted">0 maç · 0 büfe</div>
+<div class="stat-box"><div class="stat-label">Günlük Ciro</div><div id="revDaily" class="stat-val">0 ₺</div><div id="revDailyCount" class="muted">0 maç · 0 büfe</div></div>
+<div class="stat-box"><div class="stat-label">Aylık Ciro</div><div id="revMonthly" class="stat-val">0 ₺</div><div id="revMonthlyCount" class="muted">0 maç · 0 büfe</div></div>
+<div class="stat-box"><div class="stat-label">Yıllık Ciro</div><div id="revYearly" class="stat-val">0 ₺</div><div id="revYearlyCount" class="muted">0 maç · 0 büfe</div></div>
 </div>
-<div class="stat-box">
-<div class="stat-label">Aylık Ciro</div>
-<div id="revMonthly" class="stat-val">0 ₺</div>
-<div id="revMonthlyCount" class="muted">0 maç · 0 büfe</div>
-</div>
-<div class="stat-box">
-<div class="stat-label">Yıllık Ciro</div>
-<div id="revYearly" class="stat-val">0 ₺</div>
-<div id="revYearlyCount" class="muted">0 maç · 0 büfe</div>
-</div>
-</div>
-<h2 style="margin-top:18px">Seçili Günün Onaylanan Saha Tahsilatları</h2>
-<div id="revDailyList" class="scroll-list"></div>
+<h3>Seçili Gün Onaylanan Saha Tahsilatları</h3>
+<div id="revDailyList"></div>
 </section>
 <section id="logsTab" class="card hidden">
-<h2>📋 İşlem Kayıtları</h2>
+<h2>İşlem ve Sistem Kayıtları</h2>
 <div id="logs" class="scroll-list"></div>
-</section>
 </section>
 </main>
 <script>
-window.onerror = function(m, s, l) {
-var el = document.getElementById('loginMsg');
-if (el) el.textContent = 'Hata (Satır ' + l + '): ' + m;
-};
+function $(id) { return document.getElementById(id); }
+function msg(t) { var el = $('loginMsg'); if (el) el.textContent = t; }
+window.addEventListener('error', function(e) {
+msg('Hata (Satır ' + (e.lineno || '?') + '): ' + (e.message || 'Bilinmeyen hata'));
+});
+window.addEventListener('unhandledrejection', function(e) {
+var r = e.reason;
+msg('İşlem Hatası: ' + (r && r.message ? r.message : String(r || 'Bilinmeyen hata')));
+});
+msg('Script başlatıldı...');
 var firebaseConfig = {
-apiKey: "AIzaSyA31zJ9DZ_81EfN1-7diY2poLga6g4cPAM",
-authDomain: "horbel-dceb4.firebaseapp.com",
-projectId: "horbel-dceb4",
-storageBucket: "horbel-dceb4.firebasestorage.app",
-messagingSenderId: "615209118054",
-appId: "1:615209118054:web:5305265d08d5022bf740a7",
-measurementId: "G-GB71KNXEPY"
+apiKey: "AIzaSyA2uY8yB4mJ8Q5kX9nR2vT7wE1cP6zL0m",
+authDomain: "horbel-saha.firebaseapp.com",
+projectId: "horbel-saha",
+storageBucket: "horbel-saha.appspot.com",
+messagingSenderId: "123456789012",
+appId: "1:123456789012:web:abcdef1234567890"
 };
 firebase.initializeApp(firebaseConfig);
 var auth = firebase.auth();
 var db = firebase.firestore();
-var HOURS = ['12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00','00:00'];
+var user = null;
+var HOURS = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00','00:00'];
 var days = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 var data = { bookings: [], subs: [], logs: [], cancelledSlots: [], products: [], buffetSales: [] };
-var user = null;
-function $(id) { return document.getElementById(id); }
-function msg(t) { $('loginMsg').textContent = t; }
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function esc(s) {
-return String(s || '').replace(/[&<>"']/g, function(m) {
+return String(s == null ? '' : s).replace(/[&<>"']/g, function(m) {
 return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
 });
 }
-function newId() {
-return 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+function formatMoney(n) {
+var num = Number(n || 0);
+return (isNaN(num) ? 0 : num).toLocaleString('tr-TR') + ' ₺';
 }
 function localDate(d) {
 var y = d.getFullYear();
@@ -243,52 +233,52 @@ var day = String(d.getDate()).padStart(2, '0');
 return y + '-' + m + '-' + day;
 }
 function addDays(dateStr, diff) {
-var p = dateStr.split('-');
-var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-dt.setDate(dt.getDate() + diff);
+var p = String(dateStr || '').split('-');
+var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + diff);
 return localDate(dt);
 }
 function dateLabel(dateStr) {
-var p = dateStr.split('-');
+var p = String(dateStr || '').split('-');
+if (p.length !== 3) return dateStr || '';
 var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-return p[2] + '.' + p[1] + '.' + p[0] + ' ' + days[dt.getDay()];
+return dateStr + ' (' + days[dt.getDay()] + ')';
 }
-function formatMoney(n) {
-return Number(n || 0).toLocaleString('tr-TR') + ' ₺';
-}
-$('btime').innerHTML = HOURS.map(function(h) { return '<option>' + h + '</option>'; }).join('');
-$('stime').innerHTML = HOURS.map(function(h) { return '<option>' + h + '</option>'; }).join('');
 function hasSlot(dateStr, timeStr) {
-return data.bookings.some(function(b) { return b.date === dateStr && b.time === timeStr; });
+return (data.bookings || []).some(function(b) { return b.date === dateStr && b.time === timeStr; });
 }
 function isSlotCancelled(dateStr, timeStr, subId) {
 return (data.cancelledSlots || []).some(function(c) {
 return c.date === dateStr && c.time === timeStr && (!subId || !c.subId || c.subId === subId);
 });
 }
+function cleanPhone(ph) {
+var d = String(ph || '').replace(/\D+/g, '');
+if (!d) return '';
+if (d.startsWith('0') && d.length === 11) return '90' + d.slice(1);
+if (d.length === 10 && d.startsWith('5')) return '90' + d;
+return d;
+}
+window.openWhatsApp = function(phone, name, dateStr, timeStr, price, deposit, paid) {
+var p = cleanPhone(phone);
+if (!p) return alert('Geçerli bir telefon numarası bulunamadı.');
+var rem = Math.max(0, Number(price || 0) - Number(deposit || 0));
+var durum = paid ? 'Ücret onaylandı (Ödendi)' : (Number(deposit || 0) > 0 ? ('Kapora alındı: ' + formatMoney(deposit) + ' · Kalan: ' + formatMoney(rem)) : ('Ödenecek tutar: ' + formatMoney(price)));
+var text = 'Merhaba ' + (name || '') + ',\n' + dateLabel(dateStr) + ' saat ' + timeStr + ' maç hatırlatmasıdır.\n' + durum + '\nİyi maçlar dileriz (Horbel Halı Saha).';
+window.open('https://wa.me/' + p + '?text=' + encodeURIComponent(text), '_blank');
+};
 $('loginBtn').onclick = async function() {
-var em = $('email').value.trim();
-var pw = $('password').value;
+var em = $('email').value.trim(), pw = $('password').value;
 if (!em || !pw) return msg('E-posta ve şifre gerekli.');
 msg('Giriş yapılıyor...');
 try {
 await auth.signInWithEmailAndPassword(em, pw);
+msg('Giriş başarılı, veriler yükleniyor...');
 } catch (err) {
-msg('Giriş hatası: ' + err.message);
+msg('Giriş hatası: ' + (err.message || err));
 }
 };
-window.openWhatsApp = function(phone, name, date, time, price, deposit, paid) {
-var clean = String(phone || '').replace(/\D/g, '');
-if (!clean) return alert('Telefon numarası girilmemiş.');
-if (clean.charAt(0) === '0') clean = '90' + clean.slice(1);
-else if (clean.length === 10) clean = '90' + clean;
-var rem = Math.max(0, Number(price || 0) - Number(deposit || 0));
-var note = paid
-? ('Ücret (' + formatMoney(price) + ') tahsil edilmiştir.')
-: (Number(deposit) > 0 ? ('Toplam: ' + formatMoney(price) + ', Kapora: ' + formatMoney(deposit) + ', Kalan: ' + formatMoney(rem) + '.') : '');
-var text = 'Merhaba ' + name + ', Horbel Halı Saha\'da ' + dateLabel(date) + ' saat ' + time + ' maçınız bulunmaktadır. ' + note;
-window.open('https://wa.me/' + clean + '?text=' + encodeURIComponent(text), '_blank');
-};
+$('btime').innerHTML = HOURS.map(function(h) { return '<option value="' + h + '">' + h + '</option>'; }).join('');
+$('stime').innerHTML = HOURS.map(function(h) { return '<option value="' + h + '">' + h + '</option>'; }).join('');
 window.pickSlot = function(time) {
 $('bdate').value = $('viewDate').value;
 $('btime').value = time;
@@ -518,30 +508,14 @@ await deleteBookingDoc(id);
 await addCancelledSlotDoc(cObj);
 renderAll();
 };
-window.restoreSingleMatch = async function(id) {
+window.restoreCancelledSlot = async function(id) {
 var idx = (data.cancelledSlots || []).findIndex(function(x) { return x.id === id; });
 if (idx === -1) return;
 var c = data.cancelledSlots[idx];
 data.cancelledSlots.splice(idx, 1);
+pushLog('Maç', 'İptal Geri Alındı', c.date + ' ' + c.time + (c.name ? (' - ' + c.name) : ''));
 await deleteCancelledSlotDoc(id);
-var sub = (data.subs || []).find(function(s) { return s.id === c.subId; });
-if (sub && !hasSlot(c.date, c.time)) {
-var newBk = {
-id: 'sub_' + sub.id + '_' + c.date + '_' + c.time.replace(':', ''),
-date: c.date,
-time: c.time,
-name: sub.name,
-phone: sub.phone || '',
-price: Number(sub.price || 0),
-deposit: 0,
-paid: false,
-source: 'Abone',
-subId: sub.id
-};
-data.bookings.push(newBk);
-await upsertBooking(newBk);
-}
-pushLog('Maç', 'İptal Geri Alındı', c.date + ' ' + c.time + ' - ' + (c.name || ''));
+await generateRecurring();
 renderAll();
 };
 function renderAll() {
@@ -555,18 +529,17 @@ renderLogs();
 }
 function renderSlotOverview() {
 var dStr = $('viewDate').value || localDate(new Date());
-var dayList = data.bookings.filter(function(b) { return b.date === dStr; });
-var busyCount = 0;
+var list = data.bookings.filter(function(b) { return b.date === dStr; });
+var busyCount = list.length;
+$('slotCounter').textContent = busyCount + ' / ' + HOURS.length + ' Dolu · ' + (HOURS.length - busyCount) + ' Boş';
 $('slotOverview').innerHTML = HOURS.map(function(h) {
-var found = dayList.find(function(b) { return b.time === h; });
-if (!found) {
-return '<div class="slot-pill free" onclick="pickSlot(\'' + h + '\')">' + h + '<span class="slot-sub">Boş</span></div>';
+var bk = list.find(function(b) { return b.time === h; });
+if (!bk) {
+return '<div class="slot-pill free" onclick="pickSlot(\'' + h + '\')">' + h + '<span class="slot-sub">Boş · Ekle</span></div>';
 }
-busyCount++;
-var cls = found.paid ? 'busy-paid' : (found.source === 'Abone' ? 'busy-sub' : 'busy-manual');
-return '<div class="slot-pill ' + cls + '" onclick="focusMatch(\'' + found.id + '\')">' + h + '<span class="slot-sub">' + esc(found.name) + '</span></div>';
+var cls = bk.paid ? 'busy-paid' : (bk.source === 'Abone' ? 'busy-sub' : 'busy-manual');
+return '<div class="slot-pill ' + cls + '" onclick="focusMatch(\'' + esc(bk.id) + '\')">' + h + '<span class="slot-sub">' + esc(bk.name) + '</span></div>';
 }).join('');
-$('slotCounter').textContent = busyCount + ' Dolu / ' + (HOURS.length - busyCount) + ' Boş';
 }
 function renderDailyMatches() {
 var dStr = $('viewDate').value || localDate(new Date());
@@ -579,152 +552,131 @@ return;
 }
 $('dailyMatches').innerHTML = list.map(function(b) {
 var isSub = b.source === 'Abone';
-var cardCls = b.paid ? 'status-paid' : (isSub ? 'type-sub' : 'type-manual');
-var rem = Math.max(0, Number(b.price || 0) - Number(b.deposit || 0));
-var badges = '<span class="badge ' + (isSub ? 'badge-sub' : 'badge-manual') + '">' + (isSub ? 'Haftalık Abone' : 'Normal') + '</span>';
-if (b.paid) badges += ' <span class="badge badge-paid">Ücret Onaylandı</span>';
-else if (Number(b.deposit) > 0) badges += ' <span class="badge badge-deposit">Kapora Alındı</span>';
-var phoneLine = b.phone ? '<div class="muted">📞 ' + esc(b.phone) + '</div>' : '';
-var depLine = Number(b.deposit) > 0 ? '<div class="muted">Kapora: <b>' + formatMoney(b.deposit) + '</b> · Kalan: <b>' + formatMoney(rem) + '</b></div>' : '';
-return '<div id="match_' + esc(b.id) + '" class="match-card ' + cardCls + '">' +
-'<div class="match-header"><span class="match-time">🕒 ' + esc(b.time) + ' — ' + esc(b.name) + '</span><div>' + badges + '</div></div>' +
-phoneLine +
-'<div style="margin-top:4px">Toplam Ücret: <b>' + formatMoney(b.price) + '</b></div>' +
-depLine +
-'<div class="pay-box">' +
-'<span class="muted">Kapora (₺):</span>' +
-'<input id="depInput_' + esc(b.id) + '" type="number" min="0" step="10" value="' + Number(b.deposit || 0) + '">' +
-'<button type="button" class="secondary sm" onclick="saveDeposit(\'' + esc(b.id) + '\')">Kapora Kaydet</button>' +
-'<button type="button" class="sm" onclick="togglePaid(\'' + esc(b.id) + '\')">' + (b.paid ? 'Onayı Kaldır' : 'Ücreti Onayla') + '</button>' +
-'</div>' +
-'<div class="actions-row">' +
-(b.phone ? '<button type="button" class="whatsapp sm" onclick="openWhatsApp(\'' + esc(b.phone) + '\',\'' + esc(b.name) + '\',\'' + esc(b.date) + '\',\'' + esc(b.time) + '\',' + Number(b.price || 0) + ',' + Number(b.deposit || 0) + ',' + (b.paid ? 'true' : 'false') + ')">WhatsApp</button>' : '') +
-(isSub ? '<button type="button" class="warning sm" onclick="cancelSingleMatch(\'' + esc(b.id) + '\')">Bu Günü İptal Et</button>' : '<button type="button" class="danger sm" onclick="deleteManualBooking(\'' + esc(b.id) + '\')">Sil</button>') +
-'</div>' +
-'</div>';
+var isPaid = !!b.paid;
+var price = Number(b.price || 0);
+var deposit = Number(b.deposit || 0);
+var rem = Math.max(0, price - deposit);
+var cardCls = 'match-card ' + (isPaid ? 'status-paid' : (isSub ? 'type-sub' : 'type-manual'));
+var typeBadge = isSub ? '<span class="badge badge-sub">Haftalık Abone</span>' : '<span class="badge badge-manual">Normal</span>';
+var paidBadge = isPaid ? '<span class="badge badge-paid">Ücret Onaylandı</span>' : (deposit > 0 ? '<span class="badge badge-deposit">Kapora: ' + formatMoney(deposit) + '</span>' : '');
+var delBtn = isSub
+? '<button type="button" class="warning sm" onclick="cancelSingleMatch(\'' + esc(b.id) + '\')">Bu Maçı İptal Et</button>'
+: '<button type="button" class="danger sm" onclick="deleteManualBooking(\'' + esc(b.id) + '\')">Sil</button>';
+return '<div id="match_' + esc(b.id) + '" class="' + cardCls + '">' +
+'<div class="match-header"><div><span class="match-time">' + esc(b.time) + '</span> · <b>' + esc(b.name) + '</b></div><div>' + typeBadge + ' ' + paidBadge + '</div></div>' +
+'<div class="muted">' + (b.phone ? ('Tel: ' + esc(b.phone) + ' · ') : '') + 'Ücret: <b>' + formatMoney(price) + '</b> · Kapora: <b>' + formatMoney(deposit) + '</b> · Kalan: <b>' + formatMoney(rem) + '</b></div>' +
+'<div class="pay-box"><span class="muted">Kapora (₺):</span><input id="depInput_' + esc(b.id) + '" type="number" min="0" step="10" value="' + esc(deposit) + '"><button type="button" class="secondary sm" onclick="saveDeposit(\'' + esc(b.id) + '\')">Kapora Kaydet</button><button type="button" class="sm" onclick="togglePaid(\'' + esc(b.id) + '\')">' + (isPaid ? 'Onayı Kaldır' : 'Ücreti Onayla') + '</button></div>' +
+'<div class="actions-row"><button type="button" class="whatsapp sm" onclick="openWhatsApp(\'' + esc(b.phone || '') + '\',\'' + esc(b.name || '') + '\',\'' + esc(b.date) + '\',\'' + esc(b.time) + '\',' + price + ',' + deposit + ',' + (isPaid ? 'true' : 'false') + ')">WhatsApp</button>' + delBtn + '</div></div>';
 }).join('');
 }
 function renderCancelledSlots() {
 var dStr = $('viewDate').value || localDate(new Date());
 var list = (data.cancelledSlots || []).filter(function(c) { return c.date === dStr; });
-if (!list.length) { $('cancelledSlotsBox').innerHTML = ''; return; }
-$('cancelledSlotsBox').innerHTML = '<h3>İptal Edilen Abone Günleri (' + dateLabel(dStr) + ')</h3>' +
-list.map(function(c) {
-return '<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
-'<div><b>' + esc(c.time) + '</b> — ' + esc(c.name || 'Abone') + ' <span class="badge badge-manual">İptal Edildi</span></div>' +
-'<button type="button" class="secondary sm" onclick="restoreSingleMatch(\'' + esc(c.id) + '\')">Geri Al</button>' +
-'</div>';
+if (!list.length) {
+$('cancelledSlotsBox').innerHTML = '';
+return;
+}
+$('cancelledSlotsBox').innerHTML = '<h3>İptal Edilen Abone Maçları (' + list.length + ')</h3>' + list.map(function(c) {
+return '<div class="list-item"><b>' + esc(c.time) + '</b> · ' + esc(c.name || 'Abone Maçı') + ' <button type="button" class="secondary sm" onclick="restoreCancelledSlot(\'' + esc(c.id) + '\')">Geri Al</button></div>';
 }).join('');
 }
 function renderSubs() {
-var list = data.subs || [];
-$('subCount').textContent = list.length;
-if (!list.length) { $('subs').innerHTML = '<p class="muted">Henüz abone kaydı yok.</p>'; return; }
-$('subs').innerHTML = list.map(function(s) {
-return '<div class="list-item">' +
-'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
-'<div><b>' + esc(s.name) + '</b> <span class="badge ' + (s.active ? 'badge-sub' : 'badge-manual') + '">' + (s.active ? 'Aktif' : 'Duraklatıldı') + '</span>' +
-'<div class="muted">' + days[Number(s.day)] + ' · ' + esc(s.time) + ' · ' + formatMoney(s.price) + (s.phone ? (' · 📞 ' + esc(s.phone)) : '') + '</div></div>' +
-'<div class="actions-row" style="margin-top:0">' +
-(s.phone ? '<button type="button" class="whatsapp sm" onclick="openWhatsApp(\'' + esc(s.phone) + '\',\'' + esc(s.name) + '\',\'' + localDate(new Date()) + '\',\'' + esc(s.time) + '\',' + Number(s.price || 0) + ',0,false)">WhatsApp</button>' : '') +
-'<button type="button" class="secondary sm" onclick="toggleSub(\'' + esc(s.id) + '\')">' + (s.active ? 'Duraklat' : 'Aktifleştir') + '</button>' +
-'<button type="button" class="danger sm" onclick="removeSub(\'' + esc(s.id) + '\')">Sil</button>' +
-'</div></div></div>';
+var subs = data.subs || [];
+$('subCount').textContent = subs.length;
+if (!subs.length) {
+$('subs').innerHTML = '<p class="muted">Henüz kayıtlı abone yok.</p>';
+return;
+}
+$('subs').innerHTML = subs.map(function(s) {
+return '<div class="list-item"><div><b>' + esc(s.name) + '</b> · <span class="badge ' + (s.active ? 'badge-paid' : 'badge-manual') + '">' + (s.active ? 'Aktif' : 'Duraklatıldı') + '</span></div>' +
+'<div class="muted">' + esc(days[Number(s.day)] || '') + ' ' + esc(s.time) + ' · Ücret: <b>' + formatMoney(s.price) + '</b>' + (s.phone ? (' · Tel: ' + esc(s.phone)) : '') + '</div>' +
+'<div class="actions-row"><button type="button" class="secondary sm" onclick="toggleSub(\'' + esc(s.id) + '\')">' + (s.active ? 'Duraklat' : 'Aktifleştir') + '</button><button type="button" class="danger sm" onclick="removeSub(\'' + esc(s.id) + '\')">Sil</button></div></div>';
 }).join('');
 }
 function renderBuffet() {
-var prods = data.products || [];
-if (!prods.length) {
+var products = data.products || [];
+if (!products.length) {
 $('buffetProducts').innerHTML = '<p class="muted">Henüz büfe ürünü eklenmemiş.</p>';
 } else {
-$('buffetProducts').innerHTML = prods.map(function(p) {
-var low = Number(p.stock || 0) <= 3;
-return '<div class="list-item">' +
-'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
-'<div><b>' + esc(p.name) + '</b> — ' + formatMoney(p.price) +
-' <span class="badge ' + (low ? 'badge-manual' : 'badge-paid') + '">Stok: ' + Number(p.stock || 0) + '</span></div>' +
-'<div class="actions-row" style="margin-top:0">' +
-'<button type="button" class="sm" onclick="sellProduct(\'' + esc(p.id) + '\')">1 Sat (-)</button>' +
-'<button type="button" class="secondary sm" onclick="adjustStock(\'' + esc(p.id) + '\',1)">+1 Stok</button>' +
-'<button type="button" class="secondary sm" onclick="adjustStock(\'' + esc(p.id) + '\',5)">+5 Stok</button>' +
-'<button type="button" class="danger sm" onclick="deleteProduct(\'' + esc(p.id) + '\')">Sil</button>' +
-'</div></div></div>';
+$('buffetProducts').innerHTML = products.map(function(p) {
+var st = Number(p.stock || 0);
+return '<div class="list-item"><div><b>' + esc(p.name) + '</b> · Fiyat: <b>' + formatMoney(p.price) + '</b> · Stok: <b style="color:' + (st > 0 ? '#166534' : '#b92b2b') + '">' + st + '</b></div>' +
+'<div class="actions-row"><button type="button" class="sm" onclick="sellProduct(\'' + esc(p.id) + '\')">1 Adet Sat</button><button type="button" class="secondary sm" onclick="adjustStock(\'' + esc(p.id) + '\', 1)">+1 Stok</button><button type="button" class="secondary sm" onclick="adjustStock(\'' + esc(p.id) + '\', -1)">-1 Stok</button><button type="button" class="danger sm" onclick="deleteProduct(\'' + esc(p.id) + '\')">Sil</button></div></div>';
 }).join('');
 }
 var sales = data.buffetSales || [];
 if (!sales.length) {
 $('buffetSales').innerHTML = '<p class="muted">Henüz büfe satışı yok.</p>';
 } else {
-$('buffetSales').innerHTML = sales.slice(0, 30).map(function(s) {
-var dt = s.at ? new Date(s.at) : new Date();
-var tStr = isNaN(dt.getTime()) ? '' : dt.toLocaleString('tr-TR');
-return '<div class="list-item"><b>' + esc(s.productName) + '</b> × ' + Number(s.qty || 1) + ' = <b>' + formatMoney(s.total) + '</b> <span class="muted">(' + esc(tStr) + ')</span></div>';
+$('buffetSales').innerHTML = sales.slice(0, 100).map(function(s) {
+var dtTxt = s.at ? new Date(s.at).toLocaleString('tr-TR') : (s.date || '');
+return '<div class="list-item"><div><b>' + esc(s.productName) + '</b> x' + esc(s.qty || 1) + ' · <b>' + formatMoney(s.total) + '</b></div><div class="muted">' + esc(dtTxt) + '</div></div>';
 }).join('');
 }
 }
 function renderRevenue() {
-var refStr = $('revDate').value || localDate(new Date());
-var p = refStr.split('-');
-var refYear = p[0], refMonth = p[0] + '-' + p[1];
-var mCount = 0, moCount = 0, yCount = 0, bDayCount = 0, bMoCount = 0, bYCount = 0;
-var dTot = 0, mTot = 0, yTot = 0;
-var approvedList = [];
-data.bookings.forEach(function(b) {
-if (!b.paid || !b.date) return;
-var amt = Number(b.price || 0);
-if (b.date.slice(0, 4) === refYear) { yTot += amt; yCount++; }
-if (b.date.slice(0, 7) === refMonth) { mTot += amt; moCount++; }
-if (b.date === refStr) { dTot += amt; mCount++; approvedList.push(b); }
-});
-(data.buffetSales || []).forEach(function(s) {
-var d = s.date || (s.at ? localDate(new Date(s.at)) : '');
-if (!d) return;
-var amt = Number(s.total || 0);
-if (d.slice(0, 4) === refYear) { yTot += amt; bYCount++; }
-if (d.slice(0, 7) === refMonth) { mTot += amt; bMoCount++; }
-if (d === refStr) { dTot += amt; bDayCount++; }
-});
-$('revDaily').textContent = formatMoney(dTot);
-$('revMonthly').textContent = formatMoney(mTot);
-$('revYearly').textContent = formatMoney(yTot);
-$('revDailyCount').textContent = mCount + ' maç · ' + bDayCount + ' büfe';
-$('revMonthlyCount').textContent = moCount + ' maç · ' + bMoCount + ' büfe';
-$('revYearlyCount').textContent = yCount + ' maç · ' + bYCount + ' büfe';
-approvedList.sort(function(a, b) { return HOURS.indexOf(a.time) - HOURS.indexOf(b.time); });
-if (!approvedList.length) {
-$('revDailyList').innerHTML = '<p class="muted">' + dateLabel(refStr) + ' için onaylanan saha tahsilatı bulunmuyor.</p>';
+var dStr = $('revDate').value || localDate(new Date());
+var ym = dStr.slice(0, 7);
+var yr = dStr.slice(0, 4);
+var dayMatches = (data.bookings || []).filter(function(b) { return b.date === dStr && b.paid; });
+var monMatches = (data.bookings || []).filter(function(b) { return String(b.date || '').slice(0, 7) === ym && b.paid; });
+var yrMatches = (data.bookings || []).filter(function(b) { return String(b.date || '').slice(0, 4) === yr && b.paid; });
+var daySales = (data.buffetSales || []).filter(function(s) { return s.date === dStr; });
+var monSales = (data.buffetSales || []).filter(function(s) { return String(s.date || '').slice(0, 7) === ym; });
+var yrSales = (data.buffetSales || []).filter(function(s) { return String(s.date || '').slice(0, 4) === yr; });
+var sumB = function(arr) { return arr.reduce(function(t, x) { return t + Number(x.price || 0); }, 0); };
+var sumS = function(arr) { return arr.reduce(function(t, x) { return t + Number(x.total || 0); }, 0); };
+$('revDaily').textContent = formatMoney(sumB(dayMatches) + sumS(daySales));
+$('revDailyCount').textContent = dayMatches.length + ' maç · ' + daySales.length + ' büfe';
+$('revMonthly').textContent = formatMoney(sumB(monMatches) + sumS(monSales));
+$('revMonthlyCount').textContent = monMatches.length + ' maç · ' + monSales.length + ' büfe';
+$('revYearly').textContent = formatMoney(sumB(yrMatches) + sumS(yrSales));
+$('revYearlyCount').textContent = yrMatches.length + ' maç · ' + yrSales.length + ' büfe';
+if (!dayMatches.length) {
+$('revDailyList').innerHTML = '<p class="muted">Seçili gün onaylanan maç tahsilatı bulunmuyor.</p>';
 } else {
-$('revDailyList').innerHTML = approvedList.map(function(b) {
-return '<div class="list-item"><b>' + esc(b.time) + '</b> — ' + esc(b.name) + ' <span class="badge badge-paid">' + formatMoney(b.price) + '</span></div>';
+$('revDailyList').innerHTML = dayMatches.map(function(b) {
+return '<div class="list-item"><b>' + esc(b.time) + '</b> · ' + esc(b.name) + ' · <b>' + formatMoney(b.price) + '</b></div>';
 }).join('');
 }
-}
+  }
 function renderLogs() {
-var list = data.logs || [];
-if (!list.length) { $('logs').innerHTML = '<p class="muted">Henüz işlem kaydı yok.</p>'; return; }
-$('logs').innerHTML = list.slice(0, 120).map(function(l) {
-var dt = l.at ? new Date(l.at) : new Date();
-var tStr = isNaN(dt.getTime()) ? '' : dt.toLocaleString('tr-TR');
-return '<div class="log-item"><div><b>[' + esc(l.category) + ']</b> ' + esc(l.action) + (l.detail ? (' — ' + esc(l.detail)) : '') + '</div><div class="log-meta">' + esc(tStr) + (l.email ? (' · ' + esc(l.email)) : '') + '</div></div>';
+var logs = data.logs || [];
+if (!logs.length) {
+$('logs').innerHTML = '<p class="muted">Henüz kayıt bulunmuyor.</p>';
+return;
+}
+$('logs').innerHTML = logs.slice(0, 200).map(function(l) {
+var dtTxt = l.at ? new Date(l.at).toLocaleString('tr-TR') : '';
+return '<div class="log-item"><div><b>[' + esc(l.category || 'Sistem') + ']</b> ' + esc(l.action || '') + ' — ' + esc(l.detail || '') + '</div><div class="log-meta">' + esc(dtTxt) + (l.email ? (' · ' + esc(l.email)) : '') + '</div></div>';
 }).join('');
 }
 function checkTwoHourNotifications() {
+var box = $('upcomingAlert');
+if (!box) return;
 var now = new Date();
 var todayStr = localDate(now);
 var nowMin = now.getHours() * 60 + now.getMinutes();
-var upcoming = data.bookings.filter(function(b) {
+var soon = (data.bookings || []).filter(function(b) {
 if (b.date !== todayStr || !b.time) return false;
-var tp = b.time.split(':');
-var bMin = Number(tp[0]) * 60 + Number(tp[1] || 0);
-var diff = bMin - nowMin;
+var parts = String(b.time).split(':');
+if (parts.length !== 2) return false;
+var mMin = Number(parts[0]) * 60 + Number(parts[1]);
+var diff = mMin - nowMin;
 return diff >= 0 && diff <= 120;
+}).sort(function(a, b) {
+return HOURS.indexOf(a.time) - HOURS.indexOf(b.time);
 });
-if (!upcoming.length) { $('upcomingAlert').classList.add('hidden'); return; }
-$('upcomingAlert').classList.remove('hidden');
-$('upcomingAlert').innerHTML = '⏰ <b>Yaklaşan Maçlar (2 Saat İçinde):</b> ' + upcoming.map(function(b) {
-return '<b>' + esc(b.time) + '</b> ' + esc(b.name);
+if (!soon.length) {
+box.classList.add('hidden');
+box.innerHTML = '';
+return;
+}
+box.classList.remove('hidden');
+box.innerHTML = '<b>Yaklaşan Maçlar (2 Saat İçinde):</b> ' + soon.map(function(b) {
+return '<span>' + esc(b.time) + ' - <b>' + esc(b.name) + '</b></span>';
 }).join(' · ');
-  }
+}
 $('addBooking').onclick = async function() {
 var d = $('bdate').value, t = $('btime').value, n = $('bname').value.trim(), ph = $('bphone').value.trim();
 var pr = Number($('bprice').value || 0), dep = Number($('bdeposit').value || 0);

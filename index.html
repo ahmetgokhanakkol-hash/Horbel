@@ -290,31 +290,80 @@ email: user ? (user.email || '') : ''
 });
 if (data.logs.length > 500) data.logs = data.logs.slice(0, 500);
 }
+async function saveMeta() {
+await db.doc('sahalar/horbel/app/data').set({
+subs: data.subs || [],
+cancelledSlots: data.cancelledSlots || [],
+products: data.products || [],
+logs: data.logs || []
+});
+}
+async function saveBookingDoc(b) {
+if (!b || !b.id) return;
+await db.collection('sahalar/horbel/bookings').doc(String(b.id)).set(b);
+}
+async function deleteBookingDoc(id) {
+if (!id) return;
+await db.collection('sahalar/horbel/bookings').doc(String(id)).delete();
+}
+async function saveSaleDoc(s) {
+if (!s || !s.id) return;
+await db.collection('sahalar/horbel/buffetSales').doc(String(s.id)).set(s);
+}
 async function save() {
-await db.doc('sahalar/horbel/app/data').set(data);
+await saveMeta();
 }
 async function load() {
 var snap = await db.doc('sahalar/horbel/app/data').get();
+var bSnap = await db.collection('sahalar/horbel/bookings').get();
+var sSnap = await db.collection('sahalar/horbel/buffetSales').get();
+var bookings = [];
+bSnap.forEach(function(doc) {
+var d = doc.data() || {};
+if (!d.id) d.id = doc.id;
+bookings.push(d);
+});
+var sales = [];
+sSnap.forEach(function(doc) {
+var d = doc.data() || {};
+if (!d.id) d.id = doc.id;
+sales.push(d);
+});
+sales.sort(function(a, b) {
+return String(b.at || '').localeCompare(String(a.at || ''));
+});
 if (snap.exists) {
-var l = snap.data();
+var l = snap.data() || {};
+if (!bookings.length && Array.isArray(l.bookings) && l.bookings.length) {
+bookings = l.bookings.slice();
+for (var i = 0; i < bookings.length; i++) {
+await saveBookingDoc(bookings[i]);
+}
+}
+if (!sales.length && Array.isArray(l.buffetSales) && l.buffetSales.length) {
+sales = l.buffetSales.slice();
+for (var j = 0; j < sales.length; j++) {
+await saveSaleDoc(sales[j]);
+}
+}
 data = {
-bookings: Array.isArray(l.bookings) ? l.bookings : [],
+bookings: bookings,
 subs: Array.isArray(l.subs) ? l.subs : [],
 logs: Array.isArray(l.logs) ? l.logs : [],
 cancelledSlots: Array.isArray(l.cancelledSlots) ? l.cancelledSlots : [],
 products: Array.isArray(l.products) ? l.products : [],
-buffetSales: Array.isArray(l.buffetSales) ? l.buffetSales : []
+buffetSales: sales
 };
 } else {
 data = { bookings: [], subs: [], logs: [], cancelledSlots: [], products: [], buffetSales: [] };
-await save();
-                        }
+await saveMeta();
+}
 await generateRecurring();
 renderAll();
 checkTwoHourNotifications();
 }
 async function generateRecurring() {
-var changed = false, today = new Date();
+var changed = false, addedBookings = [], today = new Date();
 today.setHours(0, 0, 0, 0);
 data.subs.filter(function(x) { return x.active; }).forEach(function(s) {
 for (var i = 0; i < 84; i++) {
@@ -323,7 +372,7 @@ d.setDate(today.getDate() + i);
 if (d.getDay() !== Number(s.day)) continue;
 var ds = localDate(d);
 if (!hasSlot(ds, s.time) && !isSlotCancelled(ds, s.time, s.id)) {
-data.bookings.push({
+var nb = {
 id: newId(),
 date: ds,
 time: s.time,
@@ -334,12 +383,19 @@ deposit: 0,
 paid: false,
 subId: s.id,
 source: 'Abone'
-});
+};
+data.bookings.push(nb);
+addedBookings.push(nb);
 changed = true;
 }
 }
 });
-if (changed) await save();
+if (changed) {
+for (var k = 0; k < addedBookings.length; k++) {
+await saveBookingDoc(addedBookings[k]);
+}
+await saveMeta();
+}
 }
 window.cancelSingleSubMatch = async function(id) {
 var idx = data.bookings.findIndex(function(x) { return x.id === id; });
@@ -358,7 +414,8 @@ name: b.name
 }
 data.bookings.splice(idx, 1);
 recordLog('Abone Maçı', 'Tek Gün İptal', b.date + ' ' + b.time + ' - ' + b.name + ' (saat boşa çıkarıldı)');
-await save();
+await deleteBookingDoc(id);
+await saveMeta();
 renderAll();
 };
 window.restoreCancelledSlot = async function(cancelId) {
@@ -368,7 +425,7 @@ var c = data.cancelledSlots[idx];
 data.cancelledSlots.splice(idx, 1);
 recordLog('Abone Maçı', 'İptal Geri Alındı', c.date + ' ' + c.time + ' - ' + (c.name || ''));
 await generateRecurring();
-await save();
+await saveMeta();
 renderAll();
 };
 function renderAll() {
@@ -435,7 +492,7 @@ if (!Array.isArray(data.products)) data.products = [];
 data.products.push({ id: newId(), name: name, price: price, stock: stock });
 recordLog('Büfe', 'Ürün Eklendi', name + ' · Fiyat: ' + formatMoney(price) + ' · Stok: ' + stock);
 $('pname').value = ''; $('pprice').value = ''; $('pstock').value = '';
-await save(); renderAll();
+await saveMeta(); renderAll();
 };
 window.sellProduct = async function(id) {
 var p = (data.products || []).find(function(x) { return x.id === id; });
@@ -446,9 +503,10 @@ if (Number(p.stock || 0) < qty) return alert('Yetersiz stok! Mevcut stok: ' + Nu
 p.stock = Number(p.stock || 0) - qty;
 var total = qty * Number(p.price || 0);
 if (!Array.isArray(data.buffetSales)) data.buffetSales = [];
-data.buffetSales.unshift({ id: newId(), at: new Date().toISOString(), date: localDate(new Date()), productId: p.id, name: p.name, qty: qty, unitPrice: Number(p.price || 0), total: total });
+var sale = { id: newId(), at: new Date().toISOString(), date: localDate(new Date()), productId: p.id, name: p.name, qty: qty, unitPrice: Number(p.price || 0), total: total };
+data.buffetSales.unshift(sale);
 recordLog('Büfe', 'Satış Yapıldı', qty + ' adet ' + p.name + ' (' + formatMoney(total) + ')');
-await save(); renderAll();
+await saveSaleDoc(sale); await saveMeta(); renderAll();
 };
 window.adjustStock = async function(id, delta) {
 var p = (data.products || []).find(function(x) { return x.id === id; });
@@ -457,7 +515,7 @@ var nextStock = Number(p.stock || 0) + Number(delta);
 if (nextStock < 0) return alert('Stok 0 altına düşemez.');
 p.stock = nextStock;
 recordLog('Büfe', 'Stok Güncellendi', p.name + ' (' + (delta >= 0 ? '+' : '') + delta + ') -> Yeni stok: ' + p.stock);
-await save(); renderAll();
+await saveMeta(); renderAll();
 };
 window.setCustomStock = async function(id) {
 var p = (data.products || []).find(function(x) { return x.id === id; });
@@ -468,7 +526,7 @@ var num = parseInt(val, 10);
 if (isNaN(num) || num < 0) return alert('Geçerli bir sayı girin.');
 p.stock = num;
 recordLog('Büfe', 'Stok Belirlendi', p.name + ' -> ' + num + ' adet');
-await save(); renderAll();
+await saveMeta(); renderAll();
 };
 window.editProduct = async function(id) {
 var p = (data.products || []).find(function(x) { return x.id === id; });
@@ -483,7 +541,7 @@ var newPrice = Number(newPriceStr);
 if (isNaN(newPrice) || newPrice < 0) return alert('Geçerli bir fiyat girin.');
 p.name = newName; p.price = newPrice;
 recordLog('Büfe', 'Ürün Düzenlendi', newName + ' · Yeni fiyat: ' + formatMoney(newPrice));
-await save(); renderAll();
+await saveMeta(); renderAll();
 };
 window.removeProduct = async function(id) {
 if (!confirm('Bu ürünü büfe listesinden silmek istiyor musunuz?')) return;
@@ -492,7 +550,7 @@ if (idx === -1) return;
 var removed = data.products[idx];
 data.products.splice(idx, 1);
 recordLog('Büfe', 'Ürün Silindi', removed.name);
-await save(); renderAll();
+await saveMeta(); renderAll();
 };
 function renderBuffet() {
 var prods = data.products || [];
@@ -532,7 +590,7 @@ $('revYearlyCount').textContent = yC + ' maç (' + formatMoney(yS) + ') · ' + b
 $('revDailyList').innerHTML = list.map(function(b) {
 return '<div class="list-item"><b>' + esc(b.time) + ' — ' + esc(b.name) + '</b> · ' + formatMoney(b.price) + '</div>';
 }).join('') || '<p class="muted">Seçili gün için onaylanmış saha tahsilatı yok.</p>';
-  }
+}
 function renderLogs() {
 $('logs').innerHTML = (data.logs || []).map(function(l) {
 return '<div class="log-item"><b>[' + esc(l.category) + '] ' + esc(l.action) + '</b> — ' + esc(l.detail) + '<div class="log-meta">' + esc(l.at) + (l.email ? ' · ' + esc(l.email) : '') + '</div></div>';
@@ -577,14 +635,14 @@ var val = inp && inp.value !== '' ? Number(inp.value) : Number(b.price || 0);
 b.price = isNaN(val) ? 0 : val;
 b.paid = true;
 recordLog('Maç', 'Ücret Onaylandı', b.date + ' ' + b.time + ' - ' + b.name + ' (' + formatMoney(b.price) + ')');
-await save(); renderAll();
+await saveBookingDoc(b); await saveMeta(); renderAll();
 };
 window.unapproveMatch = async function(id) {
 var b = data.bookings.find(function(x) { return x.id === id; });
 if (!b) return;
 b.paid = false;
 recordLog('Maç', 'Onay Geri Alındı', b.date + ' ' + b.time + ' - ' + b.name);
-await save(); renderAll();
+await saveBookingDoc(b); await saveMeta(); renderAll();
 };
 window.removeBooking = async function(id) {
 if (!confirm('Bu kaydı silmek istiyor musunuz?')) return;
@@ -593,17 +651,18 @@ if (idx === -1) return;
 var b = data.bookings[idx];
 data.bookings.splice(idx, 1);
 recordLog('Maç', 'Kayıt Silindi', b.date + ' ' + b.time + ' - ' + b.name);
-await save(); renderAll();
+await deleteBookingDoc(id); await saveMeta(); renderAll();
 };
 $('addBooking').onclick = async function() {
 var d = $('bdate').value, t = $('btime').value, n = $('bname').value.trim();
 var ph = $('bphone').value.trim(), pr = Number($('bprice').value || 0), dep = Number($('bdeposit').value || 0);
 if (!d || !n) return alert('Lütfen tarih ve müşteri/takım adı girin.');
 if (hasSlot(d, t)) return alert('Bu tarih ve saatte zaten bir kayıt var.');
-data.bookings.push({ id: newId(), date: d, time: t, name: n, phone: ph, price: pr, deposit: dep, paid: false, source: 'Manuel' });
+var nb = { id: newId(), date: d, time: t, name: n, phone: ph, price: pr, deposit: dep, paid: false, source: 'Manuel' };
+data.bookings.push(nb);
 recordLog('Rezervasyon', 'Eklendi', d + ' ' + t + ' - ' + n + ' (' + formatMoney(pr) + ')');
 $('bname').value = ''; $('bphone').value = ''; $('bprice').value = ''; $('bdeposit').value = '';
-await save(); renderAll();
+await saveBookingDoc(nb); await saveMeta(); renderAll();
 };
 $('addSub').onclick = async function() {
 var n = $('sname').value.trim(), ph = $('sphone').value.trim(), day = Number($('sday').value), t = $('stime').value, pr = Number($('sprice').value || 0);
@@ -611,7 +670,7 @@ if (!n) return alert('Lütfen abone adı girin.');
 data.subs.push({ id: newId(), name: n, phone: ph, day: day, time: t, price: pr, active: true });
 recordLog('Abone', 'Eklendi', n + ' · ' + days[day] + ' ' + t + ' (' + formatMoney(pr) + ')');
 $('sname').value = ''; $('sphone').value = ''; $('sprice').value = '';
-await generateRecurring(); await save(); renderAll();
+await generateRecurring(); await saveMeta(); renderAll();
 };
 window.toggleSub = async function(id) {
 var s = data.subs.find(function(x) { return x.id === id; });
@@ -619,7 +678,7 @@ if (!s) return;
 s.active = !s.active;
 recordLog('Abone', s.active ? 'Etkinleştirildi' : 'Duraklatıldı', s.name);
 if (s.active) await generateRecurring();
-await save(); renderAll();
+await saveMeta(); renderAll();
 };
 window.removeSub = async function(id) {
 if (!confirm('Bu aboneyi silmek istiyor musunuz?')) return;
@@ -628,7 +687,7 @@ if (idx === -1) return;
 var s = data.subs[idx];
 data.subs.splice(idx, 1);
 recordLog('Abone', 'Silindi', s.name);
-await save(); renderAll();
+await saveMeta(); renderAll();
 };
 document.querySelectorAll('.tabs button').forEach(function(btn) {
 btn.onclick = function() {
@@ -669,8 +728,14 @@ cancelledSlots: Array.isArray(parsed.cancelledSlots) ? parsed.cancelledSlots : [
 products: Array.isArray(parsed.products) ? parsed.products : [],
 buffetSales: Array.isArray(parsed.buffetSales) ? parsed.buffetSales : []
 };
+for (var i = 0; i < data.bookings.length; i++) {
+if (data.bookings[i] && data.bookings[i].id) await saveBookingDoc(data.bookings[i]);
+}
+for (var j = 0; j < data.buffetSales.length; j++) {
+if (data.buffetSales[j] && data.buffetSales[j].id) await saveSaleDoc(data.buffetSales[j]);
+}
 recordLog('Sistem', 'Yedek Geri Yüklendi', f.name);
-await save(); renderAll(); alert('Yedek başarıyla yüklendi.');
+await saveMeta(); renderAll(); alert('Yedek başarıyla yüklendi.');
 } catch (err) { alert('Geçersiz yedek dosyası.'); }
 };
 r.readAsText(f);
